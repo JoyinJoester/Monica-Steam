@@ -17,7 +17,13 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import takagi.ru.monica.R
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLoadingIndicator
+import takagi.ru.monica.ui.LocalReduceAnimations
 import takagi.ru.monica.steam.navigation.ui.LocalSteamDockContentClearance
 import takagi.ru.monica.steam.navigation.liquidglass.ui.*
 import takagi.ru.monica.steam.store.domain.SteamStoreDetail
@@ -45,6 +51,7 @@ internal fun SteamGamePurchaseHost(
     })
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SteamGamePurchaseBar(
     detail: SteamStoreDetail,
@@ -70,14 +77,29 @@ internal fun SteamGamePurchaseBar(
     Row(modifier.testTag("game_purchase_bar").steamGlassSurface(RoundedCornerShape(28.dp), role = SteamGlassRole.PANEL)
         .padding(6.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (!alreadyOwned) FilledTonalIconButton(onClick = onWishlist,
-            enabled = (available || inWishlist) && wishlistAvailable && !wishlistMutating,
-            modifier = Modifier.size(52.dp).testTag("game_purchase_wishlist").semantics { selected = inWishlist }) {
-            if (wishlistMutating) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            else Icon(if (inWishlist) Icons.Default.Favorite else Icons.Default.FavoriteBorder, wishlistLabel)
+        if (!alreadyOwned) {
+            val reduceMotion = LocalReduceAnimations.current
+            val wishCorner by animateDpAsState(
+                targetValue = if (inWishlist) 16.dp else 26.dp,
+                animationSpec = if (reduceMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
+                label = "purchase_wishlist_corner"
+            )
+            FilledTonalIconButton(
+                onClick = onWishlist,
+                enabled = (available || inWishlist) && wishlistAvailable && !wishlistMutating,
+                shape = RoundedCornerShape(wishCorner),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = if (inWishlist) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = if (inWishlist) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSecondaryContainer
+                ),
+                modifier = Modifier.size(52.dp).testTag("game_purchase_wishlist").semantics { selected = inWishlist }
+            ) {
+                if (wishlistMutating) SteamExpressiveLoadingIndicator(size = 24.dp)
+                else Icon(if (inWishlist) Icons.Default.Favorite else Icons.Default.FavoriteBorder, wishlistLabel)
+            }
         }
         Button(onClick = onPurchase, modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("game_purchase_open"),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp), shape = RoundedCornerShape(24.dp)) {
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp), shape = CircleShape) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 val label = when {
                     alreadyOwned -> stringResource(R.string.steam_store_owned)

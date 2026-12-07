@@ -39,7 +39,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import takagi.ru.monica.R
 import takagi.ru.monica.steam.data.SteamAccount
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import takagi.ru.monica.steam.foundation.ui.SteamAccountAvatarButton
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLinearProgress
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLoadingIndicator
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveShapeBadge
 import takagi.ru.monica.steam.foundation.ui.SteamExpressivePullToRefresh
 import takagi.ru.monica.steam.navigation.ui.LocalSteamDockContentClearance
 import takagi.ru.monica.steam.navigation.ui.rememberSteamAdaptiveLayout
@@ -172,7 +179,7 @@ internal fun SteamStoreHomePage(
                 }
                 if (searching) {
                     if (state.searching) item(key = "store_search_progress") {
-                        LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("store_home_search_progress"))
+                        SteamExpressiveLinearProgress(Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("store_home_search_progress"))
                     } else if (state.searchResults.isEmpty() && error == null) item(key = "store_search_empty") {
                         StoreMessage(stringResource(R.string.steam_store_empty))
                     }
@@ -192,7 +199,7 @@ internal fun SteamStoreHomePage(
                     if (state.catalogPage?.hasMore == true) item(key = "store_catalog_more") {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                             FilledTonalButton(onClick = actions.loadMore, enabled = !state.loadingMoreCatalog) {
-                                if (state.loadingMoreCatalog) CircularProgressIndicator(Modifier.size(18.dp).padding(end = 4.dp), strokeWidth = 2.dp)
+                                if (state.loadingMoreCatalog) SteamExpressiveLoadingIndicator(Modifier.padding(end = 6.dp), size = 20.dp)
                                 Text(stringResource(R.string.steam_store_load_more))
                             }
                         }
@@ -228,32 +235,51 @@ internal fun SteamStoreHomePage(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StoreHomeCategories(selected: SteamStoreBrowseFilter, searching: Boolean, modifier: Modifier = Modifier, onSelect: (SteamStoreBrowseFilter) -> Unit) {
     val scroll = rememberLazyListState()
     val reduceMotion = LocalReduceAnimations.current
+    val colors = MaterialTheme.colorScheme
     val filters = listOf(SteamStoreBrowseFilter.ALL, SteamStoreBrowseFilter.SPECIALS, SteamStoreBrowseFilter.TOP_SELLERS, SteamStoreBrowseFilter.NEW_RELEASES, SteamStoreBrowseFilter.COMING_SOON, SteamStoreBrowseFilter.FREE)
     LaunchedEffect(selected) {
         val index = filters.indexOf(selected)
         if (reduceMotion) scroll.scrollToItem(index) else scroll.animateScrollToItem(index)
     }
-    val indicatorColor = MaterialTheme.colorScheme.primary
     LazyRow(
         state = scroll,
-        modifier = modifier.height(48.dp).testTag("store_home_categories")
-            .scrollEdgeFade(scroll.canScrollBackward, scroll.canScrollForward)
+        modifier = modifier.height(50.dp).testTag("store_home_categories")
+            .scrollEdgeFade(scroll.canScrollBackward, scroll.canScrollForward),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         items(filters, key = { it.name }) { filter ->
             val active = !searching && selected == filter
-            Tab(
-                selected = active, onClick = { onSelect(filter) },
-                text = { Text(storeHomeCategoryLabel(filter), maxLines = 1) },
-                selectedContentColor = MaterialTheme.colorScheme.primary,
-                unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.widthIn(min = 52.dp).testTag("store_category_${filter.name}").drawBehind {
-                    if (active) drawLine(indicatorColor, Offset(12.dp.toPx(), size.height - 2.dp.toPx()), Offset(size.width - 12.dp.toPx(), size.height - 2.dp.toPx()), 3.dp.toPx())
-                }
+            val corner by animateDpAsState(
+                targetValue = if (active) 20.dp else 12.dp,
+                animationSpec = if (reduceMotion) snap() else MaterialTheme.motionScheme.fastSpatialSpec(),
+                label = "store_category_corner"
             )
+            Surface(
+                selected = active,
+                onClick = { onSelect(filter) },
+                shape = RoundedCornerShape(corner),
+                color = if (active) colors.primaryContainer else colors.surfaceContainerHigh,
+                contentColor = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                modifier = Modifier.heightIn(min = 38.dp).testTag("store_category_${filter.name}")
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = storeHomeCategoryLabel(filter),
+                        maxLines = 1,
+                        style = if (active) MaterialTheme.typography.labelLargeEmphasized else MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
         }
     }
 }
@@ -284,11 +310,19 @@ private fun storeHomeCategoryLabel(filter: SteamStoreBrowseFilter): String = str
     SteamStoreBrowseFilter.FREE -> R.string.store_home_free
 })
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun StoreHomeFailure(onRetry: () -> Unit, onUnlock: (() -> Unit)?) {
-    Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("store_home_error"), shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(if (onUnlock == null) Icons.Default.CloudOff else Icons.Default.Lock, null, tint = MaterialTheme.colorScheme.primary)
+    Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("store_home_error"), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SteamExpressiveShapeBadge(
+                icon = if (onUnlock == null) Icons.Default.CloudOff else Icons.Default.Lock,
+                polygon = MaterialShapes.SoftBurst,
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                size = 44.dp,
+                iconSize = 22.dp
+            )
             Text(stringResource(if (onUnlock == null) R.string.store_home_load_failed else R.string.steam_store_family_view_unlock), style = MaterialTheme.typography.titleMedium)
             if (onUnlock == null) Text(stringResource(R.string.store_home_retry_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (onUnlock != null) FilledTonalButton(onClick = onUnlock) { Text(stringResource(R.string.steam_store_family_view_unlock)) }

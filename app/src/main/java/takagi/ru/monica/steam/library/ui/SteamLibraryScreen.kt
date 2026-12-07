@@ -1,5 +1,9 @@
 package takagi.ru.monica.steam.library.ui
 
+import androidx.compose.material3.MaterialShapes
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLinearProgress
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLoadingIndicator
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveShapeBadge
 import takagi.ru.monica.steam.foundation.ui.SteamRefreshActionIcon
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassModalBottomSheet as ModalBottomSheet
 
@@ -726,7 +730,7 @@ private fun SteamAccountHeroCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(SteamLibraryLayoutTokens.OverviewHeroCornerRadius),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Box(
             modifier = Modifier
@@ -1184,6 +1188,7 @@ private fun SteamAccountDetailMetric(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SteamAccountValueCard(
     label: String,
@@ -1192,23 +1197,34 @@ private fun SteamAccountValueCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 148.dp),
+            .heightIn(min = 152.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = RoundedCornerShape(18.dp)
+        shape = RoundedCornerShape(24.dp)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontFamily = GoogleSansFlexFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.sp
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    modifier = Modifier.weight(1f)
                 )
-            )
+                SteamExpressiveShapeBadge(
+                    icon = Icons.Default.Storefront,
+                    polygon = MaterialShapes.Gem,
+                    containerColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f),
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    size = 38.dp,
+                    iconSize = 18.dp
+                )
+            }
             Text(
                 text = value,
                 modifier = Modifier.fillMaxWidth(),
@@ -1459,7 +1475,7 @@ internal fun SteamGameLibraryRow(game: SteamGame, onClick: () -> Unit, modifier:
 @Composable
 private fun SteamFamilySharedBadge() {
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = CircleShape,
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer
     ) {
@@ -1490,7 +1506,7 @@ private fun SteamGameBanner(game: SteamGame) {
             .width(112.dp)
             .height(64.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        shape = RoundedCornerShape(10.dp)
+        shape = RoundedCornerShape(14.dp)
     ) {
         if (image != null) {
             Image(
@@ -1521,19 +1537,27 @@ internal fun steamGameImageUrls(game: SteamGame): List<String> {
     ).distinct()
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SteamLibraryEmptySearch(modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(18.dp)
+        shape = RoundedCornerShape(24.dp)
     ) {
         Column(
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier.padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(32.dp))
+            SteamExpressiveShapeBadge(
+                icon = Icons.Default.Search,
+                polygon = MaterialShapes.Cookie9Sided,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                size = 56.dp,
+                iconSize = 26.dp
+            )
             Text(
                 text = stringResource(R.string.steam_library_no_matching_games),
                 style = MaterialTheme.typography.titleMedium,
@@ -1732,7 +1756,7 @@ internal fun SteamGameDetail(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    SteamExpressiveLoadingIndicator(size = 28.dp)
                     Text(stringResource(R.string.steam_library_loading_achievements))
                 }
             }
@@ -2031,7 +2055,7 @@ private fun SteamRegionalPriceSheet(
             }
             if (loading) {
                 item {
-                    LinearProgressIndicator(
+                    SteamExpressiveLinearProgress(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 12.dp)

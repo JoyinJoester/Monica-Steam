@@ -44,10 +44,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import takagi.ru.monica.R
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveShapeBadge
 import takagi.ru.monica.steam.token.identity.domain.SteamIdentityConverter
 import takagi.ru.monica.utils.ClipboardUtils
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SteamIdentityInfoCard(
     steamId64: String,
@@ -73,11 +77,13 @@ internal fun SteamIdentityInfoCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Default.Fingerprint,
-                contentDescription = null,
-                modifier = Modifier.size(if (embedded) 24.dp else 28.dp),
-                tint = MaterialTheme.colorScheme.primary
+            SteamExpressiveShapeBadge(
+                icon = Icons.Default.Fingerprint,
+                polygon = MaterialShapes.Cookie9Sided,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                size = if (embedded) 38.dp else 44.dp,
+                iconSize = if (embedded) 20.dp else 22.dp
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -121,7 +127,7 @@ internal fun SteamIdentityInfoCard(
         Card(
             onClick = { detailsVisible = true },
             modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow
             )

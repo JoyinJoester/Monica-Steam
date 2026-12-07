@@ -1,16 +1,28 @@
 package takagi.ru.monica.steam.foundation.ui
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip as MaterialFilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableChipColors
+import androidx.compose.material3.SelectableChipElevation
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,8 +30,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import takagi.ru.monica.steam.navigation.liquidglass.ui.steamSheetGroupColor
+import takagi.ru.monica.ui.LocalReduceAnimations
 
-/** One library-family choice treatment for both single and multiple filter selections. */
+/** Expressive morphing choice chip shared across Steam filters and sheets. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SteamListFilterChip(
     selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit,
@@ -31,16 +45,47 @@ internal fun SteamListFilterChip(
     interactionSource: MutableInteractionSource? = null
 ) {
     val palette = MaterialTheme.colorScheme
-    MaterialFilterChip(selected, onClick, label, modifier.heightIn(min = 48.dp), enabled,
-        leadingIcon = leadingIcon, trailingIcon = trailingIcon,
-        shape = RoundedCornerShape(20.dp),
+    val expressive = isSteamExpressiveStyle()
+    val reduceMotion = LocalReduceAnimations.current
+    val targetCorner = if (expressive) {
+        if (selected) 24.dp else 14.dp
+    } else {
+        20.dp
+    }
+    val cornerRadius by animateDpAsState(
+        targetValue = targetCorner,
+        animationSpec = if (reduceMotion) {
+            androidx.compose.animation.core.snap()
+        } else {
+            MaterialTheme.motionScheme.fastSpatialSpec()
+        },
+        label = "steam_filter_chip_corner"
+    )
+    MaterialFilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = label,
+        modifier = modifier.heightIn(min = 48.dp),
+        enabled = enabled,
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        shape = RoundedCornerShape(cornerRadius),
         colors = FilterChipDefaults.filterChipColors(
-            containerColor = steamSheetGroupColor(), labelColor = palette.onSurface,
-            selectedContainerColor = palette.secondaryContainer, selectedLabelColor = palette.onSecondaryContainer),
-        elevation = null, border = BorderStroke(0.dp, Color.Transparent), interactionSource = interactionSource)
+            containerColor = if (expressive) palette.surfaceContainerHigh else steamSheetGroupColor(),
+            labelColor = palette.onSurface,
+            iconColor = palette.onSurfaceVariant,
+            selectedContainerColor = palette.secondaryContainer,
+            selectedLabelColor = palette.onSecondaryContainer,
+            selectedLeadingIconColor = palette.onSecondaryContainer
+        ),
+        elevation = null,
+        border = BorderStroke(0.dp, Color.Transparent),
+        interactionSource = interactionSource
+    )
 }
 
 /** String-label adapter preserves source icons and status dots without another visual style. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SteamListChoiceChip(
     selected: Boolean, onClick: () -> Unit, label: String, modifier: Modifier = Modifier,
@@ -48,13 +93,31 @@ internal fun SteamListChoiceChip(
     selectedLeadingIcon: ImageVector? = leadingIcon, statusDotColor: Color? = null, animated: Boolean = true
 ) {
     val icon = if (selected) selectedLeadingIcon else leadingIcon
-    SteamListFilterChip(selected, onClick, label = {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelLarge)
-            statusDotColor?.let { Box(Modifier.size(6.dp).background(it, CircleShape)) }
+    SteamListFilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = label,
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = if (selected) {
+                        MaterialTheme.typography.labelLargeEmphasized
+                    } else {
+                        MaterialTheme.typography.labelLarge
+                    }
+                )
+                statusDotColor?.let { Box(Modifier.size(6.dp).background(it, CircleShape)) }
+            }
+        },
+        modifier = modifier,
+        interactionSource = interactionSource,
+        leadingIcon = if (icon != null) {
+            { Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp)) }
+        } else if (selected) {
+            { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+        } else {
+            null
         }
-    }, modifier = modifier, interactionSource = interactionSource, leadingIcon =
-        if (icon != null) { { Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp)) } }
-        else if (selected) { { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) } }
-        else null)
+    )
 }

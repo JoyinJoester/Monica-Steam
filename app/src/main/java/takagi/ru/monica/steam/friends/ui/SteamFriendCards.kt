@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import takagi.ru.monica.R
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLoadingIndicator
 import takagi.ru.monica.steam.friends.domain.SteamFriend
 import takagi.ru.monica.steam.friends.domain.SteamFriendRelationship
 
@@ -73,7 +74,7 @@ internal fun SteamFriendCard(
                     else -> friend.personaState.label()
                 }, onClick = onClick
             )
-            if (actionInProgress) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+            if (actionInProgress) SteamExpressiveLoadingIndicator(size = 24.dp)
             if (isIncoming) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),

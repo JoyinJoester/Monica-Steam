@@ -64,7 +64,12 @@ import java.text.DateFormat
 import java.util.Date
 import takagi.ru.monica.R
 import takagi.ru.monica.steam.data.SteamAccount
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import takagi.ru.monica.steam.foundation.ui.SteamEmptyState
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLoadingIndicator
 import takagi.ru.monica.steam.foundation.ui.SteamExpressivePullToRefresh
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveShapeBadge
 import takagi.ru.monica.steam.gifts.domain.*
 import takagi.ru.monica.steam.notifications.domain.*
 import takagi.ru.monica.steam.navigation.ui.LocalSteamDockContentClearance
@@ -170,7 +175,7 @@ fun SteamNotificationsScreen(
                 item(key = "notification_error") {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(22.dp),
                         color = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer
                     ) {
@@ -224,11 +229,10 @@ fun SteamNotificationsScreen(
                 (filter == SteamNotificationFilter.UNREAD || visibleGifts.isEmpty())
             ) {
                 item(key = "notification_empty") {
-                    Text(
-                        text = stringResource(R.string.steam_notifications_empty),
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    SteamEmptyState(
+                        icon = Icons.Default.Notifications,
+                        title = stringResource(R.string.steam_notifications_title),
+                        message = stringResource(R.string.steam_notifications_empty)
                     )
                 }
             }
@@ -365,7 +369,7 @@ fun SteamNotificationsScreen(
                 ) {
                     item(key = "notification_detail_unavailable") {
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(22.dp),
                             color = MaterialTheme.colorScheme.surfaceContainer
                         ) {
                             Text(
@@ -382,12 +386,13 @@ fun SteamNotificationsScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SteamNotificationSummaryCard(state: SteamNotificationsUiState) {
     val snapshot = state.snapshot
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         )
@@ -397,14 +402,14 @@ private fun SteamNotificationSummaryCard(state: SteamNotificationsUiState) {
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                Icon(
-                    Icons.Default.Notifications,
-                    contentDescription = null,
-                    modifier = Modifier.padding(12.dp),
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
+            SteamExpressiveShapeBadge(
+                icon = Icons.Default.Notifications,
+                polygon = MaterialShapes.Cookie9Sided,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                size = 48.dp,
+                iconSize = 22.dp
+            )
             Column(Modifier.weight(1f)) {
                 Text(
                     text = stringResource(
@@ -440,7 +445,7 @@ private fun SteamNotificationListCard(
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (notification.read) {
                 MaterialTheme.colorScheme.surfaceContainerLow
@@ -503,7 +508,7 @@ private fun SteamNotificationListCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SteamGiftActionCard(
     gift: SteamPendingGift,
@@ -515,7 +520,7 @@ private fun SteamGiftActionCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         )
@@ -528,17 +533,14 @@ private fun SteamGiftActionCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                ) {
-                    Icon(
-                        Icons.Default.CardGiftcard,
-                        contentDescription = null,
-                        modifier = Modifier.padding(10.dp)
-                    )
-                }
+                SteamExpressiveShapeBadge(
+                    icon = Icons.Default.CardGiftcard,
+                    polygon = MaterialShapes.SoftBurst,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    size = 44.dp,
+                    iconSize = 20.dp
+                )
                 Column(Modifier.weight(1f)) {
                     Text(gift.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     gift.senderName.takeIf(String::isNotBlank)?.let { sender ->

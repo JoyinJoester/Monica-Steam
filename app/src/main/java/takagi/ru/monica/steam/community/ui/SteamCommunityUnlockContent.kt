@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import takagi.ru.monica.R
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLinearProgress
 import takagi.ru.monica.steam.community.eligibility.domain.SteamCommunityRestrictionStatus
 import takagi.ru.monica.steam.community.eligibility.domain.SteamCommunityUnlockProgress
 import takagi.ru.monica.ui.theme.GoogleSansFlexFontFamily
@@ -126,7 +127,7 @@ internal fun CommunityUnlockSection(
             }
 
             if (shouldShowCommunityProgressIndicator(progress)) {
-                LinearProgressIndicator(
+                SteamExpressiveLinearProgress(
                     progress = { progress.progressFraction },
                     modifier = Modifier.fillMaxWidth(),
                     color = contentColor,
@@ -168,7 +169,7 @@ private fun CommunitySpendEstimateButton(
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
         color = contentColor.copy(alpha = 0.10f),
         contentColor = contentColor
     ) {

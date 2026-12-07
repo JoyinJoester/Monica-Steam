@@ -20,17 +20,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import takagi.ru.monica.R
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLinearProgress
+import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassRole
+import takagi.ru.monica.steam.navigation.liquidglass.ui.steamGlassAvailable
+import takagi.ru.monica.steam.navigation.liquidglass.ui.steamGlassSurface
+import takagi.ru.monica.ui.theme.GoogleSansFlexFontFamily
 import takagi.ru.monica.steam.store.domain.SteamStoreDetail
 import takagi.ru.monica.steam.steamdb.data.SteamDbRepository
 import takagi.ru.monica.steam.steamdb.domain.SteamDbQuery
 import takagi.ru.monica.steam.steamdb.ui.SteamDbPriceSection
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SteamStoreDetailTopBar(name: String, onBack: () -> Unit, onShare: () -> Unit,
     onPurchase: () -> Unit, onReviews: () -> Unit, onOfficial: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
-    Surface(color = MaterialTheme.colorScheme.background) {
+    val glass = steamGlassAvailable()
+    Surface(
+        modifier = if (glass) Modifier.steamGlassSurface(RectangleShape, MaterialTheme.colorScheme.surface, SteamGlassRole.TOOLBAR) else Modifier,
+        color = if (glass) Color.Transparent else MaterialTheme.colorScheme.background
+    ) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 56.dp).testTag("store_detail_topbar"), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
             Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -58,7 +72,7 @@ internal fun SteamStoreDetailHeader(detail: SteamStoreDetail, loading: Boolean,
         if (detail.headerImageUrl.isNotBlank()) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 SteamStoreImage(detail.headerImageUrl, Modifier.fillMaxWidth().height((maxWidth * (215f / 460f)).coerceAtMost(184.dp))
-                    .clip(RoundedCornerShape(16.dp)).clickable(onClick = onImage), contentScale = ContentScale.Fit,
+                    .clip(RoundedCornerShape(24.dp)).clickable(onClick = onImage), contentScale = ContentScale.Fit,
                     contentDescription = stringResource(R.string.steam_store_header_image_description))
             }
         }
@@ -73,8 +87,8 @@ internal fun SteamStoreDetailHeader(detail: SteamStoreDetail, loading: Boolean,
         val showHistory = !detail.isFree && detail.availableInAccountRegion != false && detail.finalPriceCents != null
         Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.testTag("store_detail_price_group")) {
             Surface(onClick = onRegionalPrices,
-                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp,
-                    bottomStart = if (showHistory) 4.dp else 20.dp, bottomEnd = if (showHistory) 4.dp else 20.dp),
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp,
+                    bottomStart = if (showHistory) 6.dp else 24.dp, bottomEnd = if (showHistory) 6.dp else 24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth().testTag("store_detail_current_price")) {
                 Row(Modifier.heightIn(min = 76.dp).padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -108,7 +122,7 @@ internal fun SteamStoreDetailHeader(detail: SteamStoreDetail, loading: Boolean,
                 }
             }
             if (showHistory) {
-                Surface(shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp),
+                Surface(shape = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth().testTag("store_detail_history_price")) {
                     SteamDbPriceSection(
@@ -119,14 +133,25 @@ internal fun SteamStoreDetailHeader(detail: SteamStoreDetail, loading: Boolean,
                 }
             }
         }
-        if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (loading) SteamExpressiveLinearProgress(Modifier.fillMaxWidth())
     }
 }
 
 @Composable
 internal fun SteamStoreDiscountBadge(discount: Int) {
-    Surface(shape = RoundedCornerShape(5.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
-        Text("−$discount%", Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-            style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+    ) {
+        Text(
+            text = "−$discount%",
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = GoogleSansFlexFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = "tnum"
+            )
+        )
     }
 }

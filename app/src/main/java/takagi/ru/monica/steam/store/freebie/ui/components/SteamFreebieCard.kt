@@ -41,6 +41,7 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 import takagi.ru.monica.R
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLoadingIndicator
 import takagi.ru.monica.steam.store.freebie.domain.SteamFreebieClaimMethod
 import takagi.ru.monica.steam.store.freebie.domain.SteamFreebieClaimResult
 import takagi.ru.monica.steam.store.freebie.domain.SteamFreebieClaimStatus
@@ -63,7 +64,7 @@ internal fun SteamFreebieCard(
     Card(
         onClick = onOpenDetail,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
@@ -78,7 +79,7 @@ internal fun SteamFreebieCard(
                 modifier = Modifier
                     .width(120.dp)
                     .aspectRatio(460f / 215f)
-                    .clip(RoundedCornerShape(12.dp)),
+                    .clip(RoundedCornerShape(14.dp)),
                 contentScale = ContentScale.Crop,
                 contentDescription = item.name
             )

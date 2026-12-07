@@ -106,7 +106,17 @@ import takagi.ru.monica.steam.workshop.WorkshopImportCodeDialog
 import takagi.ru.monica.steam.workshop.WorkshopShareCode
 import takagi.ru.monica.steam.profile.viewer.domain.SteamProfileViewerTarget
 import takagi.ru.monica.steam.profile.viewer.ui.SteamProfileViewerScreen
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import takagi.ru.monica.R
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveSectionHeader
+import takagi.ru.monica.ui.LocalReduceAnimations
+import takagi.ru.monica.ui.theme.GoogleSansFlexFontFamily
 import takagi.ru.monica.ui.LocalReduceAnimations
 import takagi.ru.monica.steam.foundation.ui.SteamAccountSwitcherSheet
 import takagi.ru.monica.steam.library.SteamLibraryFailureReason
@@ -773,28 +783,38 @@ private fun SteamStoreDetailUnavailableContent(
 
 @Composable
 internal fun StoreHeroSkeleton() {
+    val reduceMotion = LocalReduceAnimations.current
+    val pulseAlpha = if (reduceMotion) 0.72f else {
+        val transition = rememberInfiniteTransition(label = "store_hero_skeleton")
+        transition.animateFloat(
+            initialValue = 0.52f,
+            targetValue = 0.96f,
+            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+            label = "store_hero_skeleton_alpha"
+        ).value
+    }
     Column(
         modifier = Modifier.padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth().aspectRatio(460f / 215f),
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest
+            modifier = Modifier.fillMaxWidth().height(SteamStoreLayoutTokens.CarouselHeight),
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = pulseAlpha)
         ) {}
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             repeat(2) {
                 Surface(
                     modifier = Modifier.weight(1f).height(150.dp),
-                    shape = RoundedCornerShape(22.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = pulseAlpha)
                 ) {}
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun StoreSection(
     title: String,
@@ -804,16 +824,12 @@ internal fun StoreSection(
     onSeeAll: (() -> Unit)? = null
 ) {
     if (games.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            onSeeAll?.let { action ->
-                TextButton(onClick = action) { Text(stringResource(R.string.store_home_see_all)) }
-            }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SteamExpressiveSectionHeader(
+            title = title,
+            actionLabel = onSeeAll?.let { stringResource(R.string.store_home_see_all) },
+            onAction = onSeeAll
+        )
         val carouselState = rememberCarouselState { games.size }
         // Leave maxItemWidth unspecified so every viewport has one hero and at most
         // two previews, rather than fitting extra full-size cards on wider screens.
@@ -933,7 +949,7 @@ internal fun SearchResultCard(
     tagLabels: List<String>,
     onClick: () -> Unit
 ) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), shape = RoundedCornerShape(SteamStoreLayoutTokens.CardCornerRadius), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(
             Modifier.fillMaxWidth().padding(SteamStoreLayoutTokens.SearchCardPadding),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -944,11 +960,11 @@ internal fun SearchResultCard(
                     Modifier
                         .width(SteamStoreLayoutTokens.SearchImageWidth)
                         .aspectRatio(460f / 215f)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(12.dp))
                 )
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(game.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(game.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     StoreCompactPrice(game)
                 }
             }
@@ -995,9 +1011,22 @@ internal fun SearchResultCard(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StoreCompactPrice(game: SteamStoreItem) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(game.formattedFinalPrice, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-        if (game.discountPercent > 0) Text("−${game.discountPercent}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1, softWrap = false)
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = game.formattedFinalPrice,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = GoogleSansFlexFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = "tnum"
+            ),
+            maxLines = 1,
+            softWrap = false
+        )
+        if (game.discountPercent > 0) SteamStoreDiscountBadge(game.discountPercent)
     }
 }
 

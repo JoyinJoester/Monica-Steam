@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import takagi.ru.monica.R
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveContainedLoadingIndicator
 import takagi.ru.monica.steam.community.domain.SteamCommunityBadge
 import takagi.ru.monica.steam.community.domain.SteamCommunitySection
 import takagi.ru.monica.steam.community.presentation.SteamCommunityUiState
@@ -64,7 +65,7 @@ internal fun SteamCommunityContent(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator()
+                    SteamExpressiveContainedLoadingIndicator()
                 }
             }
             snapshot == null -> item(key = "community-failure") {

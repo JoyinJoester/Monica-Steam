@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import takagi.ru.monica.R
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLinearProgress
 import takagi.ru.monica.steam.friends.chat.richmedia.presentation.SteamChatRichMediaUiState
 import takagi.ru.monica.steam.friends.chat.richmedia.ui.SteamChatAttachmentPickerPanel
 import takagi.ru.monica.steam.friends.chat.richmedia.ui.SteamChatAttachmentSheet
@@ -98,7 +99,7 @@ internal fun SteamChatComposer(
 
     Column(modifier.fillMaxWidth()) {
             AnimatedVisibility(richMediaState.attachmentPreparing) {
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                SteamExpressiveLinearProgress(Modifier.fillMaxWidth())
             }
             AnimatedVisibility(
                 visible = richMediaState.attachmentFailure != null &&

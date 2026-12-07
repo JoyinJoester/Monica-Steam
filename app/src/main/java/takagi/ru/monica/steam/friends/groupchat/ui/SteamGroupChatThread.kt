@@ -74,6 +74,7 @@ import com.monica.telegramchat.TelegramGlassView
 import java.text.DateFormat
 import java.util.Date
 import takagi.ru.monica.R
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveContainedLoadingIndicator
 import takagi.ru.monica.steam.foundation.ui.loadSteamRemoteImage
 import takagi.ru.monica.steam.friends.chat.richmedia.presentation.SteamChatRichMediaUiState
 import takagi.ru.monica.steam.friends.chat.actions.domain.SteamChatReportReason
@@ -284,7 +285,7 @@ internal fun SteamGroupChatThread(
                         onSelectAudioRoute = onSelectVoiceAudioRoute,
                         modifier = Modifier.fillMaxSize().padding(contentPadding)
                     )
-                    state.threadLoading && state.thread == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    state.threadLoading && state.thread == null -> SteamExpressiveContainedLoadingIndicator(Modifier.align(Alignment.Center))
                     else -> TelegramMessageList(
                         items = messageRows,
                         itemKey = { it.message.stableId },

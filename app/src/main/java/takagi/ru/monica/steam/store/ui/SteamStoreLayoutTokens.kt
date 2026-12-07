@@ -9,14 +9,14 @@ internal object SteamStoreLayoutTokens {
     val GameImageHeight = 78.dp
     val GameBodyHeight = 78.dp
     val GameCardPadding = 10.dp
-    val SearchImageWidth = 92.dp
-    val SearchCardPadding = 10.dp
-    val CardCornerRadius = 18.dp
+    val SearchImageWidth = 104.dp
+    val SearchCardPadding = 12.dp
+    val CardCornerRadius = 22.dp
     val CollectionBottomSpacing = 16.dp
 
     // Material 3 Expressive hero carousel for the home collections.
-    val CarouselHeight = 208.dp
-    val CarouselItemSpacing = 8.dp
+    val CarouselHeight = 224.dp
+    val CarouselItemSpacing = 10.dp
     val CarouselEdgePadding = 16.dp
-    val CarouselCornerRadius = 16.dp
+    val CarouselCornerRadius = 24.dp
 }

@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.dp
 import java.text.DateFormat
 import java.util.Date
 import takagi.ru.monica.R
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLinearProgress
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLoadingIndicator
 import takagi.ru.monica.steam.friends.chat.domain.SteamChatSession
 import takagi.ru.monica.steam.friends.chat.presentation.SteamChatFailureReason
 import takagi.ru.monica.steam.friends.chat.presentation.SteamChatUiState
@@ -116,7 +118,7 @@ internal fun SteamChatSessionList(
             }
         }
         if (state.sessionsRefreshing) {
-            LinearProgressIndicator(
+            SteamExpressiveLinearProgress(
                 modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter)
             )
         }
@@ -135,9 +137,9 @@ private fun ChatSessionRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 72.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(22.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         color = if ((session?.unreadCount ?: 0) > 0) {
             MaterialTheme.colorScheme.secondaryContainer
         } else {
@@ -260,7 +262,7 @@ private fun ChatEmptyState(hasQuery: Boolean, onRetry: () -> Unit) {
 private fun ChatSessionLoadingRow() {
     Surface(
         modifier = Modifier.fillMaxWidth().height(72.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
@@ -269,7 +271,7 @@ private fun ChatSessionLoadingRow() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(Modifier.size(48.dp), CircleShape, MaterialTheme.colorScheme.surfaceContainerHighest) {}
-            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+            SteamExpressiveLoadingIndicator(size = 24.dp)
         }
     }
 }

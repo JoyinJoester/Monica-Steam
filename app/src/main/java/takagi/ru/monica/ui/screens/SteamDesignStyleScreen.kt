@@ -29,6 +29,9 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -259,11 +262,14 @@ private fun SteamDesignStylePreview(style: SteamDockStyle) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PreviewRow(width: Float) {
     val scheme = MaterialTheme.colorScheme
+    val expressive = LocalSteamDesignStyle.current == SteamDockStyle.FIXED
+    val avatarShape = if (expressive) MaterialShapes.Cookie9Sided.toShape() else CircleShape
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(36.dp).clip(CircleShape).background(scheme.primaryContainer))
+        Box(Modifier.size(36.dp).clip(avatarShape).background(scheme.primaryContainer))
         Spacer(Modifier.width(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(

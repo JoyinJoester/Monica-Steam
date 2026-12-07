@@ -1,6 +1,11 @@
 package takagi.ru.monica.steam.token.ui
 
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLinearProgress
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLoadingIndicator
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveShapeBadge
 import takagi.ru.monica.steam.foundation.ui.SteamRefreshActionIcon
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
 
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassFloatingActionButton as FloatingActionButton
@@ -3147,6 +3152,7 @@ private fun SteamAccountDetailContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SteamMissingSteamIdPromptCard(
     hasIdentitySecret: Boolean,
@@ -3154,7 +3160,7 @@ private fun SteamMissingSteamIdPromptCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
@@ -3162,14 +3168,26 @@ private fun SteamMissingSteamIdPromptCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = stringResource(R.string.steam_steamid_completion_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                SteamExpressiveShapeBadge(
+                    icon = Icons.Default.VerifiedUser,
+                    polygon = MaterialShapes.SoftBurst,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    size = 42.dp,
+                    iconSize = 20.dp
+                )
+                Text(
+                    text = stringResource(R.string.steam_steamid_completion_title),
+                    style = MaterialTheme.typography.titleMediumEmphasized
+                )
+            }
             Text(
                 text = stringResource(
                     if (hasIdentitySecret) {
@@ -3189,6 +3207,7 @@ private fun SteamMissingSteamIdPromptCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SteamAccountCredentialCard(
     account: SteamAccount,
@@ -3200,7 +3219,7 @@ private fun SteamAccountCredentialCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
@@ -3208,14 +3227,26 @@ private fun SteamAccountCredentialCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                text = stringResource(R.string.steam_credentials_label),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                SteamExpressiveShapeBadge(
+                    icon = Icons.Default.Key,
+                    polygon = MaterialShapes.Clover4Leaf,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    size = 42.dp,
+                    iconSize = 20.dp
+                )
+                Text(
+                    text = stringResource(R.string.steam_credentials_label),
+                    style = MaterialTheme.typography.titleMediumEmphasized
+                )
+            }
             SteamRemarkInfoRow(
                 account = account,
                 onEditRemark = onEditRemark
@@ -5397,14 +5428,14 @@ private fun SteamQrLoginImportDialog(
                             challengeUrl = pendingQrChallenge.challengeUrl,
                             modifier = Modifier.padding(vertical = 4.dp)
                         )
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        SteamExpressiveLinearProgress(modifier = Modifier.fillMaxWidth())
                         Text(
                             text = stringResource(R.string.steam_qr_login_import_waiting),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else if (loading) {
-                        CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                        SteamExpressiveLoadingIndicator(size = 36.dp)
                         Text(
                             text = stringResource(R.string.steam_qr_login_import_starting),
                             style = MaterialTheme.typography.bodySmall,

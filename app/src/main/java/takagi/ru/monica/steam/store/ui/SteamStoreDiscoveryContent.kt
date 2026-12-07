@@ -36,7 +36,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
 import takagi.ru.monica.R
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveSectionHeader
 import takagi.ru.monica.steam.store.domain.SteamStoreBrowseFilter
 import takagi.ru.monica.steam.store.domain.SteamStoreEvent
 import takagi.ru.monica.steam.store.domain.SteamStoreHome
@@ -45,6 +48,7 @@ import takagi.ru.monica.steam.store.domain.visibleStoreCollections
 import takagi.ru.monica.steam.store.hints.domain.SteamStoreHintKind
 
 /** Each collection is a lazy item; browsing never composes the whole home at once. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal fun androidx.compose.foundation.lazy.LazyListScope.steamStoreDiscoveryItems(
     home: SteamStoreHome,
     itemHints: (Int) -> List<SteamStoreHintKind>,
@@ -63,12 +67,15 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.steamStoreDiscoveryI
     }
     if (home.topSellers.isNotEmpty()) {
         item(key = "store_top_heading") {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(storeBrowseFilterLabel(SteamStoreBrowseFilter.TOP_SELLERS), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                androidx.compose.material3.TextButton(onClick = { onSeeAll(SteamStoreBrowseFilter.TOP_SELLERS) }) {
-                    Text(stringResource(R.string.store_home_see_all))
-                }
-            }
+            SteamExpressiveSectionHeader(
+                title = storeBrowseFilterLabel(SteamStoreBrowseFilter.TOP_SELLERS),
+                icon = Icons.Default.LocalFireDepartment,
+                polygon = MaterialShapes.SoftBurst,
+                badgeContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                badgeContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                actionLabel = stringResource(R.string.store_home_see_all),
+                onAction = { onSeeAll(SteamStoreBrowseFilter.TOP_SELLERS) }
+            )
         }
         home.topSellers.take(3).forEachIndexed { index, game ->
             item(key = "store_top_${game.appId}_$index") {
@@ -92,16 +99,18 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.steamStoreDiscoveryI
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 private fun SteamStoreEventSection(
     events: List<SteamStoreEvent>,
     onOpenEvent: (String) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(R.string.steam_store_events),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 20.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SteamExpressiveSectionHeader(
+            title = stringResource(R.string.steam_store_events),
+            icon = Icons.Default.LocalOffer,
+            polygon = MaterialShapes.Sunny,
+            badgeContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer
         )
         LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp),
@@ -119,7 +128,7 @@ private fun SteamStoreEventCard(event: SteamStoreEvent, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = Modifier.width(280.dp).heightIn(min = 180.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         )
@@ -127,7 +136,7 @@ private fun SteamStoreEventCard(event: SteamStoreEvent, onClick: () -> Unit) {
         Column(Modifier.fillMaxWidth()) {
             SteamStoreImage(
                 url = event.imageUrl,
-                modifier = Modifier.fillMaxWidth().height(116.dp),
+                modifier = Modifier.fillMaxWidth().height(128.dp),
                 contentScale = ContentScale.Crop
             )
             Row(

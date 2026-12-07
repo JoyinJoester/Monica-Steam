@@ -52,6 +52,7 @@ import takagi.ru.monica.steam.navigation.liquidglass.ui.steamGlassSurface
  * M3E 风格的顶部标题栏
  * 支持大标题和集成的搜索展开动画
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveTopBar(
     title: String,
@@ -90,11 +91,11 @@ fun ExpressiveTopBar(
 
     val isLongTitle = title.length > 10
     val titleStyle = when {
-        compact -> MaterialTheme.typography.titleLarge
+        compact -> MaterialTheme.typography.titleLargeEmphasized
         // Longer titles step down within the headline/title scale, never to body sizes.
-        title.length > 18 -> MaterialTheme.typography.titleLarge
-        isLongTitle -> MaterialTheme.typography.headlineSmall
-        else -> MaterialTheme.typography.headlineLarge
+        title.length > 18 -> MaterialTheme.typography.titleLargeEmphasized
+        isLongTitle -> MaterialTheme.typography.headlineSmallEmphasized
+        else -> MaterialTheme.typography.headlineLargeEmphasized
     }
     val pillReserve = if (isSearchExpanded) 0.dp else collapsedTitleEndPadding
     val minimumHeight = if (compact) 72.dp else 88.dp
@@ -170,21 +171,22 @@ fun ExpressiveTopBar(
                             }
                         }
                     },
-                shape = RoundedCornerShape(50),
+                shape = CircleShape,
                 color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = if (glass) 0.dp else 2.dp
+                tonalElevation = 0.dp
             ) {
                 // 内容切换
+                val motionScheme = MaterialTheme.motionScheme
                 AnimatedContent(
                     targetState = isSearchExpanded,
                     transitionSpec = {
-                        fadeIn(animationSpec = tween(300))
-                            .togetherWith(fadeOut(animationSpec = tween(300)))
+                        fadeIn(animationSpec = motionScheme.fastEffectsSpec())
+                            .togetherWith(fadeOut(animationSpec = motionScheme.fastEffectsSpec()))
                             .using(
                                 SizeTransform(
                                     clip = false,
                                     sizeAnimationSpec = { _, _ ->
-                                        tween(300, easing = FastOutSlowInEasing)
+                                        motionScheme.defaultSpatialSpec()
                                     }
                                 )
                             )

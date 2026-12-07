@@ -145,7 +145,7 @@ internal fun SteamAccountSwitcherSheet(
                             .padding(horizontal = 24.dp),
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.padding(top = 28.dp))
+                        SteamExpressiveLoadingIndicator(modifier = Modifier.padding(top = 28.dp), size = 40.dp)
                     }
                 }
                 !errorMessage.isNullOrBlank() -> {

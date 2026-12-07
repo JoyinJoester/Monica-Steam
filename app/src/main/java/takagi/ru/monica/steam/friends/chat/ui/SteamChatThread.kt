@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import takagi.ru.monica.R
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveContainedLoadingIndicator
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLoadingIndicator
 import takagi.ru.monica.steam.friends.chat.presentation.SteamChatUiState
 import takagi.ru.monica.steam.friends.chat.position.domain.SteamChatReadingConversationKey
 import takagi.ru.monica.steam.friends.chat.position.ui.SteamChatJumpToLatestButton
@@ -206,11 +208,11 @@ internal fun SteamChatThread(
         ) { contentPadding ->
             Box(Modifier.fillMaxSize()) {
                 when {
-                    state.threadLoading && state.thread == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    state.threadLoading && state.thread == null -> SteamExpressiveContainedLoadingIndicator(Modifier.align(Alignment.Center))
                     messages.isEmpty() -> Column(Modifier.align(Alignment.Center).padding(contentPadding), horizontalAlignment = Alignment.CenterHorizontally) {
                         ChatThreadEmptyState()
                         if (state.thread?.moreAvailable == true) {
-                            if (state.loadingOlder) CircularProgressIndicator()
+                            if (state.loadingOlder) SteamExpressiveLoadingIndicator(size = 28.dp)
                             else TextButton(onClick = onLoadOlder) { Text(stringResource(R.string.steam_chat_load_older_messages)) }
                         }
                     }

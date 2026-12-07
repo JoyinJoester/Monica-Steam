@@ -59,7 +59,11 @@ import takagi.ru.monica.util.VibrationPatterns
 import takagi.ru.monica.bitwarden.sync.SyncStatus
 import takagi.ru.monica.ui.icons.UnmatchedIconFallback
 import takagi.ru.monica.ui.icons.shouldShowFallbackSlot
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator
+import takagi.ru.monica.ui.LocalReduceAnimations
 import takagi.ru.monica.ui.rememberTotpTickerMillis
+import takagi.ru.monica.ui.theme.GoogleSansFlexFontFamily
 
 /**
  * TOTP验证码卡片
@@ -344,9 +348,9 @@ fun TotpCodeCard(
 
     Card(
         modifier = cardInteractionModifier,
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
+            defaultElevation = 0.dp
         ),
         colors = if (hasImmersiveBackground) {
             CardDefaults.cardColors(containerColor = Color.Transparent)
@@ -355,7 +359,9 @@ fun TotpCodeCard(
                 containerColor = MaterialTheme.colorScheme.primaryContainer
             )
         } else {
-            CardDefaults.cardColors()
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            )
         }
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -693,8 +699,10 @@ fun TotpCodeCard(
                             )
                         },
                         fontSize = codeFontSize,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = GoogleSansFlexFontFamily,
                         fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.6.sp,
+                        style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
                         color = when {
                             totpData.otpType == OtpType.STEAM && hasImmersiveBackground -> immersiveTertiaryColor
                             remainingSeconds <= 5 && hasImmersiveBackground -> immersiveErrorColor
@@ -824,17 +832,31 @@ fun TotpCodeCard(
                                 modifier = Modifier.weight(1f)
                             )
                             
-                            Spacer(modifier = Modifier.width(8.dp))
-                            
-                            Text(
-                                text = "${remainingSeconds}s",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (remainingSeconds <= 5) {
-                                    if (hasImmersiveBackground) immersiveErrorColor else MaterialTheme.colorScheme.error
-                                } else {
-                                    if (hasImmersiveBackground) immersiveSecondaryColor else MaterialTheme.colorScheme.onSurfaceVariant
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Surface(
+                                shape = CircleShape,
+                                color = when {
+                                    hasImmersiveBackground && remainingSeconds <= 5 -> MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
+                                    hasImmersiveBackground -> Color.Black.copy(alpha = 0.36f)
+                                    remainingSeconds <= 5 -> MaterialTheme.colorScheme.errorContainer
+                                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
                                 }
-                            )
+                            ) {
+                                Text(
+                                    text = "${remainingSeconds}s",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFamily = GoogleSansFlexFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = when {
+                                        hasImmersiveBackground -> Color.White
+                                        remainingSeconds <= 5 -> MaterialTheme.colorScheme.onErrorContainer
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                )
+                            }
                         }
                     } else {
                         // 统一进度条模式下，不显示任何内容（倒计时已在顶部统一显示）
@@ -870,6 +892,7 @@ private fun resolveAuthenticatorInfoLines(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun M3EProgressIndicator(
     progress: Float,
@@ -882,6 +905,25 @@ private fun M3EProgressIndicator(
 ) {
     val safeProgress = if (progress.isFinite()) progress else 0f
     val clampedProgress = safeProgress.coerceIn(0f, 1f)
+    val reduceMotion = LocalReduceAnimations.current
+    val resolvedWaveTrack = trackColor ?: MaterialTheme.colorScheme.surfaceContainerHighest
+    if (style == ProgressBarStyle.WAVE && !reduceMotion) {
+        val animatedWaveProgress by animateFloatAsState(
+            targetValue = clampedProgress,
+            animationSpec = tween(
+                durationMillis = if (smoothProgress) 50 else 280,
+                easing = if (smoothProgress) LinearEasing else FastOutSlowInEasing
+            ),
+            label = "m3e_wavy_progress"
+        )
+        LinearWavyProgressIndicator(
+            progress = { animatedWaveProgress.coerceIn(0f, 1f) },
+            modifier = modifier.height(trackHeight),
+            color = color,
+            trackColor = resolvedWaveTrack
+        )
+        return
+    }
     val animatedProgress by animateFloatAsState(
         targetValue = clampedProgress,
         animationSpec = tween(
