@@ -26,9 +26,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -77,6 +81,8 @@ internal fun SteamBatchSellSheet(
     canAutoConfirm: Boolean,
     onDismissRequest: () -> Unit,
     onLoadQuotes: () -> Unit,
+    onRefreshAllQuotes: () -> Unit = onLoadQuotes,
+    onRefreshItemQuote: (SteamInventoryItemStack) -> Unit = {},
     onSell: (entries: List<SteamBatchSellEntry>, autoConfirm: Boolean) -> Unit,
     onSellSucceeded: () -> Unit,
     onConsumeActionResult: () -> Unit
@@ -90,6 +96,7 @@ internal fun SteamBatchSellSheet(
     var editingReceiveText by remember { mutableStateOf("") }
     var editingPriceError by remember { mutableStateOf(false) }
     var autoConfirm by remember { mutableStateOf(false) }
+    var itemsExpanded by remember(stacks) { mutableStateOf(true) }
     var localError by remember(stacks) { mutableStateOf<String?>(null) }
     val listFailedText = stringResource(R.string.steam_market_list_failed)
 
@@ -128,6 +135,7 @@ internal fun SteamBatchSellSheet(
     }
     val entriesByStackKey = entries.associateBy { it.stack.item.stackKey }
     val missingCount = (stacks.size - entries.size).coerceAtLeast(0)
+    val isAnyQuoteRefreshing = marketState.batchQuoteLoading || marketState.batchQuoteRefreshingKeys.isNotEmpty()
     val canSubmit = entries.size == stacks.size && entries.isNotEmpty()
     val modes = SteamBatchPriceMode.entries
 
@@ -302,16 +310,35 @@ internal fun SteamBatchSellSheet(
                     if (marketState.batchQuoteLoading) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
-                    Text(
-                        text = stringResource(
-                            R.string.steam_market_batch_quote_progress,
-                            marketState.batchQuoteCompleted,
-                            marketState.batchQuoteTotal
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (!marketState.batchQuoteLoading && missingCount > 0) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.steam_market_batch_quote_progress,
+                                marketState.batchQuoteCompleted,
+                                marketState.batchQuoteTotal
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            enabled = !marketState.actionLoading && !isAnyQuoteRefreshing,
+                            onClick = {
+                                localError = null
+                                onRefreshAllQuotes()
+                            },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(stringResource(R.string.steam_market_batch_refresh_all))
+                        }
+                    }
+                    if (!isAnyQuoteRefreshing && missingCount > 0) {
                         Text(
                             text = stringResource(R.string.steam_market_batch_quote_missing, missingCount),
                             style = MaterialTheme.typography.bodySmall,
@@ -328,86 +355,128 @@ internal fun SteamBatchSellSheet(
                 }
             }
 
-            Text(
-                text = stringResource(R.string.steam_market_batch_items_title),
-                modifier = Modifier.padding(horizontal = 20.dp),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-
-            LazyColumn(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 300.dp),
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                itemsIndexed(stacks, key = ::steamInventoryStackLazyKey) { _, stack ->
-                    val stackKey = stack.item.stackKey
-                    val entry = entriesByStackKey[stackKey]
-                    val shape = RoundedCornerShape(18.dp)
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(shape)
-                            .clickable(enabled = !marketState.actionLoading) {
-                                editingStack = stack
-                                editingReceiveText = itemReceiveOverrides[stackKey]
-                                    ?.let(::minorUnitsText)
-                                    ?: entry?.priceReceive?.let(::minorUnitsText)
-                                    .orEmpty()
-                                editingPriceError = false
-                            },
-                        shape = shape,
-                        color = if (stackKey in itemReceiveOverrides) {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainer
-                        }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                Text(
+                    text = stringResource(R.string.steam_market_batch_items_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                TextButton(
+                    onClick = { itemsExpanded = !itemsExpanded },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        if (itemsExpanded) stringResource(R.string.steam_market_batch_collapse_items)
+                        else stringResource(R.string.steam_market_batch_expand_items, stacks.size)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Icon(
+                        imageVector = if (itemsExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            AnimatedVisibility(visible = itemsExpanded) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 300.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    itemsIndexed(stacks, key = ::steamInventoryStackLazyKey) { _, stack ->
+                        val stackKey = stack.item.stackKey
+                        val entry = entriesByStackKey[stackKey]
+                        val itemRefreshing = stackKey in marketState.batchQuoteRefreshingKeys
+                        val shape = RoundedCornerShape(18.dp)
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(shape)
+                                .clickable(enabled = !marketState.actionLoading) {
+                                    editingStack = stack
+                                    editingReceiveText = itemReceiveOverrides[stackKey]
+                                        ?.let(::minorUnitsText)
+                                        ?: entry?.priceReceive?.let(::minorUnitsText)
+                                        .orEmpty()
+                                    editingPriceError = false
+                                },
+                            shape = shape,
+                            color = if (stackKey in itemReceiveOverrides) {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainer
+                            }
                         ) {
-                            SteamMarketRemoteImage(
-                                imageUrl = stack.item.iconUrl,
-                                contentDescription = stack.item.name,
-                                modifier = Modifier.size(52.dp)
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stack.item.name,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                SteamMarketRemoteImage(
+                                    imageUrl = stack.item.iconUrl,
+                                    contentDescription = stack.item.name,
+                                    modifier = Modifier.size(52.dp)
                                 )
-                                Text(
-                                    text = entry?.let {
-                                        stringResource(
-                                            R.string.steam_market_batch_item_receive,
-                                            walletCurrencyPrefix(wallet.currency) +
-                                                minorUnitsText(it.priceReceive)
-                                        )
-                                    } ?: stringResource(
-                                        R.string.steam_market_batch_item_price_missing
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (entry == null) {
-                                        MaterialTheme.colorScheme.error
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stack.item.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = entry?.let {
+                                            stringResource(
+                                                R.string.steam_market_batch_item_receive,
+                                                walletCurrencyPrefix(wallet.currency) +
+                                                    minorUnitsText(it.priceReceive)
+                                            )
+                                        } ?: stringResource(
+                                            R.string.steam_market_batch_item_price_missing
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (entry == null) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
+                                }
+                                if (priceMode != SteamBatchPriceMode.MANUAL) {
+                                    IconButton(
+                                        enabled = !marketState.actionLoading && !marketState.batchQuoteLoading && !itemRefreshing,
+                                        onClick = { onRefreshItemQuote(stack) },
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        if (itemRefreshing) {
+                                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                        } else {
+                                            Icon(
+                                                imageVector = Icons.Default.Refresh,
+                                                contentDescription = stringResource(R.string.steam_market_batch_refresh_item),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
                                     }
+                                }
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = stringResource(R.string.steam_market_batch_item_price_edit),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = stringResource(
-                                    R.string.steam_market_batch_item_price_edit
-                                ),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
                     }
                 }
@@ -487,7 +556,7 @@ internal fun SteamBatchSellSheet(
                     .padding(horizontal = 20.dp)
                     .height(52.dp),
                 enabled = !marketState.actionLoading &&
-                    (priceMode == SteamBatchPriceMode.MANUAL || !marketState.batchQuoteLoading) &&
+                    !isAnyQuoteRefreshing &&
                     canSubmit,
                 onClick = {
                     localError = null

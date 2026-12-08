@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -56,17 +57,23 @@ internal fun SteamSpaceTopBar(
     onBack: () -> Unit,
     onFilters: () -> Unit,
     onRefresh: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    showBack: Boolean = true,
+    showFilters: Boolean = true,
+    onOpenSettings: (() -> Unit)? = null
 ) {
     val refreshLabel = stringResource(R.string.steam_space_refresh)
     Row(modifier.fillMaxWidth().steamWindowTopPadding()
         .padding(horizontal = 12.dp, vertical = 8.dp).testTag("steam-space-top-bar"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        IconButton(onClick = onBack, modifier = Modifier.size(48.dp)
-            .steamGlassSurface(CircleShape, MaterialTheme.colorScheme.surfaceContainer, SteamGlassRole.FILTER)
-            .testTag("steam-space-back")) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.steam_space_back))
+        if (showBack) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)
+                .steamGlassSurface(CircleShape, MaterialTheme.colorScheme.surfaceContainer, SteamGlassRole.FILTER)
+                .testTag("steam-space-back")) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.steam_space_back))
+            }
         }
         Surface(color = Color.Transparent, shape = RoundedCornerShape(28.dp),
             modifier = Modifier.weight(1f).steamGlassSurface(RoundedCornerShape(28.dp),
@@ -74,16 +81,24 @@ internal fun SteamSpaceTopBar(
                 .testTag("steam-space-title-capsule")) {
             Row(Modifier.heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.steam_space_title), Modifier.weight(1f).padding(vertical = 4.dp),
+                Text(title ?: stringResource(R.string.steam_space_title), Modifier.weight(1f).padding(vertical = 4.dp),
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
-                IconButton(onClick = onFilters, modifier = Modifier.size(48.dp)
+                if (showFilters) IconButton(onClick = onFilters, modifier = Modifier.size(48.dp)
                     .semantics { selected = filtered }.testTag("steam-space-filters")) {
                     Box(Modifier.size(40.dp).then(if (filtered) Modifier.background(
                         MaterialTheme.colorScheme.primaryContainer.copy(alpha = .8f), CircleShape) else Modifier),
                         contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.Tune, stringResource(R.string.steam_space_content_settings),
                             tint = if (filtered) MaterialTheme.colorScheme.onPrimaryContainer else LocalContentColor.current)
+                    }
+                }
+                if (onOpenSettings != null) {
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier.size(48.dp).testTag("steam-space-settings")
+                    ) {
+                        Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.settings_title))
                     }
                 }
                 IconButton(onClick = onRefresh, enabled = !busy,

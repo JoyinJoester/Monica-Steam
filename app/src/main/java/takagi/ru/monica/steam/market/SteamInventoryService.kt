@@ -107,7 +107,21 @@ class SteamInventoryService(
                     marketable = description.boolValue("marketable"),
                     tradable = description.boolValue("tradable"),
                     commodity = description.boolValue("commodity"),
-                    publisherFeePercent = description.doubleValueOrNull("market_fee")
+                    publisherFeePercent = description.doubleValueOrNull("market_fee"),
+                    tags = (description["tags"] as? JsonArray).orEmpty().mapNotNull { rawTag ->
+                        val tagObj = rawTag as? JsonObject ?: return@mapNotNull null
+                        val category = tagObj.stringValue("category")
+                        val internalName = tagObj.stringValue("internal_name")
+                        val localizedCategory = tagObj.stringValue("localized_category_name").ifBlank { category }
+                        val localizedTag = tagObj.stringValue("localized_tag_name").ifBlank { internalName }
+                        if (localizedCategory.isBlank() || localizedTag.isBlank()) return@mapNotNull null
+                        SteamInventoryTag(
+                            category = category.ifBlank { localizedCategory },
+                            internalName = internalName.ifBlank { localizedTag },
+                            localizedCategoryName = localizedCategory,
+                            localizedTagName = localizedTag
+                        )
+                    }
                 )
             }
             return SteamInventoryPage(

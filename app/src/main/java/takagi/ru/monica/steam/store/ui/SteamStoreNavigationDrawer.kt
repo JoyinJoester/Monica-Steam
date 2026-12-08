@@ -85,6 +85,7 @@ internal fun SteamStoreNavigationDrawer(
     val utilities = listOf(
         SteamPageOverflowAction(stringResource(R.string.steam_notifications_title), Icons.Default.Notifications, onClick = actions.notifications),
         SteamPageOverflowAction(stringResource(R.string.refresh), Icons.Default.Refresh, enabled = !refreshing, onClick = actions.refresh),
+        SteamPageOverflowAction(stringResource(R.string.steam_page_settings_title), Icons.Default.Tune, onClick = actions.pageSettings),
         SteamPageOverflowAction(stringResource(R.string.settings_title), Icons.Default.Settings, onClick = actions.settings)
     )
     val title = stringResource(R.string.steam_store_title)

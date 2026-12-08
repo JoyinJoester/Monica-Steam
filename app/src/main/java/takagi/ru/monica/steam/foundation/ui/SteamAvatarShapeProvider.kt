@@ -17,6 +17,10 @@ internal val LocalSteamAvatarShape = staticCompositionLocalOf<Shape> {
     RectangleShape
 }
 
+internal val LocalSteamAvatarShapeOption = staticCompositionLocalOf<SteamAvatarShapeOption> {
+    SteamAvatarShapeOption.SQUARE
+}
+
 /** Shape for avatars that are rendered beneath a Steam avatar-frame overlay. */
 internal val LocalSteamAvatarFrameShape = staticCompositionLocalOf<Shape> {
     RectangleShape
@@ -35,6 +39,7 @@ internal fun ProvideSteamAvatarShape(content: @Composable () -> Unit) {
 
     CompositionLocalProvider(
         LocalSteamAvatarShape provides plainOption.steamAvatarShape(),
+        LocalSteamAvatarShapeOption provides plainOption,
         LocalSteamAvatarFrameShape provides framedOption.steamAvatarShape(),
         content = content
     )
@@ -44,4 +49,10 @@ internal fun SteamAvatarShapeOption.steamAvatarShape(): Shape = when (this) {
     SteamAvatarShapeOption.SQUARE -> RectangleShape
     SteamAvatarShapeOption.ROUNDED -> RoundedCornerShape(12.dp)
     SteamAvatarShapeOption.CIRCLE -> CircleShape
+}
+
+internal fun SteamAvatarShapeOption.nativeAvatarRadiusPx(density: androidx.compose.ui.unit.Density): Int = when (this) {
+    SteamAvatarShapeOption.SQUARE -> 0
+    SteamAvatarShapeOption.ROUNDED -> with(density) { 12.dp.roundToPx() }
+    SteamAvatarShapeOption.CIRCLE -> -1
 }

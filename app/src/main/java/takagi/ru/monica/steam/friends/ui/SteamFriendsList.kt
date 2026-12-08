@@ -55,6 +55,7 @@ internal fun SteamFriendsListContent(
     filter: SteamFriendsFilter,
     onFilterChange: (SteamFriendsFilter) -> Unit,
     onOpenFriend: (SteamFriend) -> Unit,
+    onOpenFriendProfile: ((SteamFriend) -> Unit)? = null,
     onRespondToInvite: (SteamFriend, Boolean) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -110,6 +111,7 @@ internal fun SteamFriendsListContent(
                     actionInProgress = state.actionSteamId == friend.steamId,
                     actionsEnabled = state.actionSteamId == null,
                     onClick = { onOpenFriend(friend) },
+                    onAvatarClick = onOpenFriendProfile?.let { action -> { action(friend) } },
                     onRespondToInvite = { accept -> onRespondToInvite(friend, accept) }
                 )
                 }

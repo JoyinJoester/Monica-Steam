@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Stars
 import androidx.compose.material3.CardDefaults
@@ -52,7 +53,8 @@ internal fun SteamPointsRewardDetailScreen(
     item: SteamPointsShopItem,
     onBack: () -> Unit,
     onOpenOfficial: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenGameStore: ((Int) -> Unit)? = null
 ) {
     val dockClearance = LocalSteamDockContentClearance.current
     Scaffold(
@@ -195,6 +197,16 @@ internal fun SteamPointsRewardDetailScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            if (item.appId > 0 && onOpenGameStore != null) {
+                androidx.compose.material3.Button(
+                    onClick = { onOpenGameStore(item.appId) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                ) {
+                    Icon(Icons.Default.Storefront, contentDescription = null)
+                    Spacer(Modifier.size(8.dp))
+                    Text(stringResource(R.string.steam_points_reward_open_game_store))
+                }
+            }
             FilledTonalButton(
                 onClick = onOpenOfficial,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)

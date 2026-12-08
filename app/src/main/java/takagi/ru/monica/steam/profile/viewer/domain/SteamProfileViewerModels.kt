@@ -61,7 +61,8 @@ data class SteamProfileViewerSnapshot(
     val friendCount: Int? = null,
     val groupCount: Int? = null,
     val badgeCount: Int? = null,
-    val badges: List<SteamCommunityBadge> = emptyList()
+    val badges: List<SteamCommunityBadge> = emptyList(),
+    val currencyRegionCode: String = ""
 ) {
     val isSelf: Boolean get() = viewerSteamId == target.steamId
     val targetGameCount: Int get() = targetGames.distinctBy(SteamGame::appId).size

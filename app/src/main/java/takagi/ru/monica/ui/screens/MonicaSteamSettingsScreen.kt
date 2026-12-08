@@ -2,7 +2,12 @@ package takagi.ru.monica.ui.screens
 
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassTopAppBar as TopAppBar
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassScaffold as Scaffold
-import androidx.activity.compose.BackHandler
+import androidx.activity.BackEventCompat
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.CancellationException
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
@@ -28,7 +33,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.DragIndicator
+import androidx.compose.material.icons.filled.RemoveCircleOutline
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -41,11 +49,12 @@ import takagi.ru.monica.plus.PlusActivationUiResult
 import takagi.ru.monica.security.SecurityManager
 import takagi.ru.monica.steam.navigation.SteamDockStyle
 import takagi.ru.monica.steam.navigation.SteamDockTab
-import takagi.ru.monica.steam.navigation.reorderFixedDockOrder
-import takagi.ru.monica.steam.navigation.reorderLiquidGlassDockOrder
+import takagi.ru.monica.steam.foundation.translation.SteamTranslationSettingsScreen
+import takagi.ru.monica.steam.navigation.icon
+import takagi.ru.monica.steam.navigation.label
+import takagi.ru.monica.steam.navigation.reorderActiveDockOrder
 import takagi.ru.monica.steam.navigation.ui.LocalSteamDockContentClearance
 import takagi.ru.monica.steam.navigation.ui.rememberSteamAdaptiveLayout
-import takagi.ru.monica.steam.steamdb.ui.SteamDbSettingsScreen
 import takagi.ru.monica.steam.notifications.settings.ui.SteamNotificationSettingsScreen
 import takagi.ru.monica.steam.network.optimization.ui.SteamNetworkOptimizationAutoScreen
 import takagi.ru.monica.steam.network.optimization.ui.SteamNetworkResolverSettingsScreen
@@ -82,7 +91,8 @@ private enum class SteamSettingsChild {
     NETWORK_OPTIMIZATION_RESOLVERS,
     NETWORK_OPTIMIZATION_ADVANCED,
     STORE_HINTS,
-    PRICE_DATA
+    TRANSLATION,
+    REFERENCES
 }
 
 private fun SteamSettingsChild.parent(): SteamSettingsChild? = when (this) {
@@ -93,7 +103,8 @@ private fun SteamSettingsChild.parent(): SteamSettingsChild? = when (this) {
     SteamSettingsChild.MASTER_PASSWORD_SETUP,
     SteamSettingsChild.MASTER_PASSWORD_LOCKING,
     SteamSettingsChild.NOTIFICATIONS,
-    SteamSettingsChild.NETWORK_OPTIMIZATION -> null
+    SteamSettingsChild.NETWORK_OPTIMIZATION,
+    SteamSettingsChild.REFERENCES -> null
 
     SteamSettingsChild.COLORS,
     SteamSettingsChild.DESIGN_STYLE -> SteamSettingsChild.APPEARANCE
@@ -105,7 +116,7 @@ private fun SteamSettingsChild.parent(): SteamSettingsChild? = when (this) {
 
     SteamSettingsChild.CUSTOM_COLORS -> SteamSettingsChild.COLORS
     SteamSettingsChild.STORE_HINTS,
-    SteamSettingsChild.PRICE_DATA -> SteamSettingsChild.STEAM_FEATURES
+    SteamSettingsChild.TRANSLATION -> SteamSettingsChild.STEAM_FEATURES
     SteamSettingsChild.NETWORK_OPTIMIZATION_RESOLVERS,
     SteamSettingsChild.NETWORK_OPTIMIZATION_ADVANCED -> SteamSettingsChild.NETWORK_OPTIMIZATION
 
@@ -132,6 +143,10 @@ fun MonicaSteamSettingsScreen(
     onLiquidGlassDockOrderChange: (List<SteamDockTab>) -> Unit = {},
     fixedDockOrder: List<SteamDockTab> = SteamDockTab.FIXED_DEFAULT_ORDER,
     onFixedDockOrderChange: (List<SteamDockTab>) -> Unit = {},
+    m3eFloatingDock: Boolean = false,
+    onM3eFloatingDockChange: (Boolean) -> Unit = {},
+    m3eBlurEnabled: Boolean = true,
+    onM3eBlurEnabledChange: (Boolean) -> Unit = {},
     showNavigationBack: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
@@ -167,12 +182,25 @@ fun MonicaSteamSettingsScreen(
             onOpenAppearance = { child = SteamSettingsChild.APPEARANCE },
             onOpenNavigation = { child = SteamSettingsChild.NAVIGATION },
             onOpenSteamExperience = { child = SteamSettingsChild.STEAM_FEATURES },
-            onOpenNotifications = { child = SteamSettingsChild.NOTIFICATIONS }
+            onOpenNotifications = { child = SteamSettingsChild.NOTIFICATIONS },
+            onOpenReferences = { child = SteamSettingsChild.REFERENCES }
         )
     }
 
-    BackHandler(enabled = child != null) {
-        child = child?.parent()
+    var childBackProgress by remember { mutableFloatStateOf(0f) }
+    var childBackEdge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
+    PredictiveBackHandler(enabled = child != null) { progressFlow ->
+        try {
+            progressFlow.collect { backEvent ->
+                childBackProgress = backEvent.progress
+                childBackEdge = backEvent.swipeEdge
+            }
+            childBackProgress = 0f
+            child = child?.parent()
+        } catch (cancelled: CancellationException) {
+            childBackProgress = 0f
+            throw cancelled
+        }
     }
 
     @Composable
@@ -205,7 +233,7 @@ fun MonicaSteamSettingsScreen(
             onOpenExtensions = { child = SteamSettingsChild.EXTENSIONS },
             onOpenNetworkOptimization = { child = SteamSettingsChild.NETWORK_OPTIMIZATION },
             onOpenStoreHints = { child = SteamSettingsChild.STORE_HINTS },
-            onOpenPriceData = { child = SteamSettingsChild.PRICE_DATA },
+            onOpenTranslation = { child = SteamSettingsChild.TRANSLATION },
             onOpenDataManagement = { child = SteamSettingsChild.DATA_MANAGEMENT },
             onOpenAppearance = { child = SteamSettingsChild.APPEARANCE },
             onOpenSteamFeatures = { child = SteamSettingsChild.STEAM_FEATURES },
@@ -220,9 +248,20 @@ fun MonicaSteamSettingsScreen(
 
     AnimatedContent(
         targetState = child,
-        modifier = modifier.padding(
-            horizontal = if (adaptiveLayout.useTwoPaneLayout) 16.dp else 0.dp
-        ),
+        modifier = modifier
+            .padding(horizontal = if (adaptiveLayout.useTwoPaneLayout) 16.dp else 0.dp)
+            .graphicsLayer {
+                if (childBackProgress > 0f && !settings.reduceAnimations) {
+                    val p = childBackProgress.coerceIn(0f, 1f)
+                    val scale = 1f - 0.06f * p
+                    scaleX = scale
+                    scaleY = scale
+                    val dir = if (childBackEdge == BackEventCompat.EDGE_RIGHT) -1f else 1f
+                    translationX = dir * 20.dp.toPx() * p
+                    shape = RoundedCornerShape((24f * p).dp)
+                    clip = true
+                }
+            },
         transitionSpec = {
             steamPageTransition(settings.reduceAnimations, forward = targetState != null)
         },
@@ -271,6 +310,10 @@ fun MonicaSteamSettingsScreen(
                 SteamSettingsChild.DESIGN_STYLE -> SteamDesignStyleScreen(
                     style = dockStyle,
                     onStyleChange = onDockStyleChange,
+                    m3eFloatingDock = m3eFloatingDock,
+                    onM3eFloatingDockChange = onM3eFloatingDockChange,
+                    m3eBlurEnabled = m3eBlurEnabled,
+                    onM3eBlurEnabledChange = onM3eBlurEnabledChange,
                     onNavigateBack = { child = SteamSettingsChild.APPEARANCE },
                     modifier = Modifier.fillMaxSize()
                 )
@@ -431,8 +474,12 @@ fun MonicaSteamSettingsScreen(
                     onNavigateBack = { child = SteamSettingsChild.STEAM_FEATURES },
                     modifier = Modifier.fillMaxSize()
                 )
-                SteamSettingsChild.PRICE_DATA -> SteamDbSettingsScreen(
+                SteamSettingsChild.TRANSLATION -> SteamTranslationSettingsScreen(
                     onNavigateBack = { child = SteamSettingsChild.STEAM_FEATURES },
+                    modifier = Modifier.fillMaxSize()
+                )
+                SteamSettingsChild.REFERENCES -> SteamReferencesScreen(
+                    onNavigateBack = { child = null },
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -473,6 +520,10 @@ internal fun SteamDockOrderScreen(
     fixedOrder: List<SteamDockTab> = SteamDockTab.FIXED_DEFAULT_ORDER,
     onFixedOrderChange: (List<SteamDockTab>) -> Unit = {},
 ) {
+    val activeOrderChange = when (style) {
+        SteamDockStyle.LIQUID_GLASS -> onLiquidGlassOrderChange
+        SteamDockStyle.FIXED -> onFixedOrderChange
+    }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -485,6 +536,19 @@ internal fun SteamDockOrderScreen(
                             contentDescription = stringResource(R.string.back)
                         )
                     }
+                },
+                actions = {
+                    TextButton(
+                        onClick = { activeOrderChange(SteamDockTab.RECOMMENDED_DEFAULT_ORDER) }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.RestartAlt,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.steam_dock_reset_default))
+                    }
                 }
             )
         }
@@ -494,7 +558,7 @@ internal fun SteamDockOrderScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            // The style itself lives in Appearance › Design style; this page only orders it.
+            // The style itself lives in Appearance › Design style; this page configures destinations & order.
             key(style) {
                 SteamDockSortableList(
                     style = style,
@@ -502,10 +566,7 @@ internal fun SteamDockOrderScreen(
                         SteamDockStyle.LIQUID_GLASS -> liquidGlassOrder
                         SteamDockStyle.FIXED -> fixedOrder
                     },
-                    onOrderChange = when (style) {
-                        SteamDockStyle.LIQUID_GLASS -> onLiquidGlassOrderChange
-                        SteamDockStyle.FIXED -> onFixedOrderChange
-                    },
+                    onOrderChange = activeOrderChange,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
@@ -525,43 +586,38 @@ private fun SteamDockSortableList(
     val listState = rememberLazyListState()
     val dockContentClearance = LocalSteamDockContentClearance.current
     var localOrder by remember(style, order) {
-        mutableStateOf(
-            when (style) {
-                SteamDockStyle.LIQUID_GLASS -> SteamDockTab.completeLiquidGlassOrder(order)
-                SteamDockStyle.FIXED -> SteamDockTab.completeFixedOrder(order)
-            }
-        )
+        mutableStateOf(SteamDockTab.normalizeActiveOrder(order))
     }
     var reorderDirty by remember { mutableStateOf(false) }
+    val activeHeaderOffset = 1 // 1 header item before active tabs
     val reorderableState = rememberReorderableLazyListState(listState) { from, to ->
-        val reordered = when (style) {
-            SteamDockStyle.LIQUID_GLASS ->
-                reorderLiquidGlassDockOrder(localOrder, from.index, to.index)
-            SteamDockStyle.FIXED -> reorderFixedDockOrder(localOrder, from.index, to.index)
-        }
-        if (reordered != localOrder) {
-            localOrder = reordered
-            reorderDirty = true
+        val fromIdx = from.index - activeHeaderOffset
+        val toIdx = to.index - activeHeaderOffset
+        if (fromIdx in localOrder.indices && toIdx in localOrder.indices) {
+            val reordered = reorderActiveDockOrder(localOrder, fromIdx, toIdx)
+            if (reordered != localOrder) {
+                localOrder = reordered
+                reorderDirty = true
+            }
         }
     }
     LaunchedEffect(reorderableState.isAnyItemDragging) {
         if (!reorderableState.isAnyItemDragging && reorderDirty) {
             reorderDirty = false
-            onOrderChange(
-                when (style) {
-                    SteamDockStyle.LIQUID_GLASS ->
-                        SteamDockTab.completeLiquidGlassOrder(localOrder)
-                    SteamDockStyle.FIXED -> SteamDockTab.completeFixedOrder(localOrder)
-                }
-            )
+            onOrderChange(SteamDockTab.normalizeActiveOrder(localOrder))
         }
     }
+    val availableTabs = remember(localOrder) {
+        SteamDockTab.ALL_SELECTABLE_DESTINATIONS.filterNot { it in localOrder }
+    }
+    val canRemove = localOrder.size > SteamDockTab.MIN_ACTIVE_TABS
+    val canAdd = localOrder.size < SteamDockTab.MAX_ACTIVE_TABS
 
     Text(
-        text = stringResource(R.string.steam_dock_order_description),
+        text = stringResource(R.string.steam_dock_selection_hint),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp)
     )
     LazyColumn(
         state = listState,
@@ -570,17 +626,28 @@ private fun SteamDockSortableList(
             start = 16.dp,
             top = 4.dp,
             end = 16.dp,
-            bottom = dockContentClearance + 16.dp
+            bottom = dockContentClearance + 24.dp
         ),
-        // Monica's connected settings group: 24 dp outside, 4 dp inside, 2 dp gaps.
         verticalArrangement = Arrangement.spacedBy(2.dp),
         userScrollEnabled = !reorderableState.isAnyItemDragging
     ) {
-        itemsIndexed(localOrder, key = { _, tab -> tab.name }) { index, tab ->
-            ReorderableItem(reorderableState, key = tab.name) { isDragging ->
+        item(key = "active_header") {
+            Text(
+                text = stringResource(
+                    R.string.steam_dock_active_section,
+                    localOrder.size,
+                    SteamDockTab.MAX_ACTIVE_TABS
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 8.dp)
+            )
+        }
+        itemsIndexed(localOrder, key = { _, tab -> "active_${tab.name}" }) { index, tab ->
+            ReorderableItem(reorderableState, key = "active_${tab.name}") { isDragging ->
                 val outer = 24.dp
-                val inner = 4.dp
-                val shape = if (isDragging) {
+                val inner = 6.dp
+                val shape = if (isDragging || localOrder.size == 1) {
                     RoundedCornerShape(outer)
                 } else {
                     RoundedCornerShape(
@@ -591,22 +658,18 @@ private fun SteamDockSortableList(
                     )
                 }
                 SteamDockOrderRow(
-                    icon = when (tab) {
-                        SteamDockTab.TOKEN -> Icons.Default.Security
-                        SteamDockTab.LIBRARY -> Icons.Default.SportsEsports
-                        SteamDockTab.STORE -> Icons.Default.Storefront
-                        SteamDockTab.CHAT -> Icons.Default.ChatBubble
-                        SteamDockTab.SETTINGS -> Icons.Default.SettingsIcon
-                    },
-                    title = when (tab) {
-                        SteamDockTab.TOKEN -> stringResource(R.string.steam_dock_token)
-                        SteamDockTab.LIBRARY -> stringResource(R.string.steam_library_title)
-                        SteamDockTab.STORE -> stringResource(R.string.steam_store_title)
-                        SteamDockTab.CHAT -> stringResource(R.string.steam_chat_title)
-                        SteamDockTab.SETTINGS -> stringResource(R.string.settings_title)
-                    },
+                    icon = tab.icon(selected = true),
+                    title = tab.label(),
                     dragHint = stringResource(R.string.steam_dock_drag_hint),
                     dragHandleModifier = Modifier.longPressDraggableHandle(),
+                    canRemove = canRemove,
+                    onRemove = {
+                        if (canRemove) {
+                            val updated = localOrder.filterNot { it == tab }
+                            localOrder = updated
+                            onOrderChange(updated)
+                        }
+                    },
                     modifier = Modifier
                         .shadow(if (isDragging) 8.dp else 0.dp, shape)
                         .clip(shape)
@@ -620,6 +683,82 @@ private fun SteamDockSortableList(
                 )
             }
         }
+        if (availableTabs.isNotEmpty()) {
+            item(key = "available_header") {
+                Text(
+                    text = stringResource(R.string.steam_dock_available_section),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp, top = 18.dp, bottom = 8.dp)
+                )
+            }
+            itemsIndexed(availableTabs, key = { _, tab -> "avail_${tab.name}" }) { index, tab ->
+                val outer = 24.dp
+                val inner = 6.dp
+                val shape = if (availableTabs.size == 1) {
+                    RoundedCornerShape(outer)
+                } else {
+                    RoundedCornerShape(
+                        topStart = if (index == 0) outer else inner,
+                        topEnd = if (index == 0) outer else inner,
+                        bottomStart = if (index == availableTabs.lastIndex) outer else inner,
+                        bottomEnd = if (index == availableTabs.lastIndex) outer else inner
+                    )
+                }
+                Surface(
+                    onClick = {
+                        if (canAdd) {
+                            val updated = localOrder + tab
+                            localOrder = updated
+                            onOrderChange(updated)
+                        }
+                    },
+                    enabled = canAdd,
+                    shape = shape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 58.dp)
+                            .padding(start = 16.dp, end = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = tab.icon(selected = false),
+                            contentDescription = null,
+                            tint = if (canAdd) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                            },
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Spacer(Modifier.width(16.dp))
+                        Text(
+                            text = tab.label(),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (canAdd) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            imageVector = Icons.Default.AddCircleOutline,
+                            contentDescription = null,
+                            tint = if (canAdd) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+                            }
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -629,13 +768,15 @@ private fun SteamDockOrderRow(
     title: String,
     dragHint: String,
     dragHandleModifier: Modifier,
+    canRemove: Boolean,
+    onRemove: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .padding(start = 16.dp, end = 8.dp),
+            .heightIn(min = 60.dp)
+            .padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
@@ -650,9 +791,23 @@ private fun SteamDockOrderRow(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f)
         )
+        IconButton(
+            onClick = onRemove,
+            enabled = canRemove
+        ) {
+            Icon(
+                imageVector = Icons.Default.RemoveCircleOutline,
+                contentDescription = null,
+                tint = if (canRemove) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+                }
+            )
+        }
         Box(
             modifier = Modifier
-                .size(48.dp)
+                .size(44.dp)
                 .then(dragHandleModifier),
             contentAlignment = Alignment.Center
         ) {

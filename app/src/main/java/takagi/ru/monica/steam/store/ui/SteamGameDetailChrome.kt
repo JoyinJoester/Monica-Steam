@@ -25,7 +25,7 @@ import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 
 internal typealias SteamGameSectionHeader = @Composable (() -> Unit) -> Unit
 
-internal enum class SteamGameDetailSection { STORE, STATS, WORKSHOP }
+internal enum class SteamGameDetailSection { STORE, STATS, GUIDES, WORKSHOP }
 
 /** Chrome is a sibling of its recorded page, so neither the header nor toolbar samples itself. */
 @Composable
@@ -58,6 +58,7 @@ internal fun SteamGameDetailNavigation(
     val options = remember(workshopAvailable) { buildList {
         add(SteamGameDetailSection.STORE)
         add(SteamGameDetailSection.STATS)
+        add(SteamGameDetailSection.GUIDES)
         if (workshopAvailable) add(SteamGameDetailSection.WORKSHOP)
     } }
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)
@@ -81,6 +82,7 @@ internal fun SteamGameDetailNavigation(
                     Text(stringResource(when (option) {
                         SteamGameDetailSection.STORE -> R.string.steam_game_tab_store
                         SteamGameDetailSection.STATS -> R.string.steam_game_tab_stats
+                        SteamGameDetailSection.GUIDES -> R.string.steam_guides_title
                         SteamGameDetailSection.WORKSHOP -> R.string.workshop_title
                     }), style = MaterialTheme.typography.labelLarge, maxLines = 1,
                         color = when {

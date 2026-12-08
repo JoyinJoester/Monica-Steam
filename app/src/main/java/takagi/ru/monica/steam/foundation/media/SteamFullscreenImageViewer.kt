@@ -10,7 +10,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.DisposableEffect
@@ -95,6 +98,7 @@ internal fun SteamFullscreenImageViewer(
     var returning by remember { mutableStateOf<SteamImageOrigin?>(null) }
     val zoomedPages = remember { mutableStateMapOf<Int, Boolean>() }
     var screenOffset by remember { mutableStateOf(Offset.Zero) }
+    val dragOffsetY = remember { Animatable(0f) }
     val dismiss = {
         if (!closing) {
             returning = origin?.anchor?.origin()?.takeIf {
@@ -172,13 +176,43 @@ internal fun SteamFullscreenImageViewer(
         SideEffect { dialog?.window?.setDimAmount(0f); dialog?.window?.setWindowAnimations(0) }
         BackHandler(onBack = dismiss)
         val flight = if (closing) returning else origin
+        val dragFraction = (dragOffsetY.value / 420f).coerceIn(0f, 1f)
+        val isCurrentPageZoomed = zoomedPages[pagerState.currentPage] == true
         Box(Modifier.fillMaxSize().testTag("steam-image-viewer")
             .onGloballyPositioned { screenOffset = it.positionOnScreen() }
-            .drawBehind { drawRect(Color.Black, alpha = progress.value) }) {
+            .pointerInput(isCurrentPageZoomed, closing) {
+                if (isCurrentPageZoomed || closing) return@pointerInput
+                detectVerticalDragGestures(
+                    onDragEnd = {
+                        if (dragOffsetY.value > 180f) {
+                            dismiss()
+                        } else {
+                            scope.launch { dragOffsetY.animateTo(0f, spring()) }
+                        }
+                    },
+                    onDragCancel = {
+                        scope.launch { dragOffsetY.animateTo(0f, spring()) }
+                    },
+                    onVerticalDrag = { change, dragAmount ->
+                        val next = (dragOffsetY.value + dragAmount).coerceAtLeast(0f)
+                        if (next > 0f || dragOffsetY.value > 0f) {
+                            change.consume()
+                            scope.launch { dragOffsetY.snapTo(next) }
+                        }
+                    }
+                )
+            }
+            .drawBehind {
+                drawRect(Color.Black, alpha = (progress.value * (1f - dragFraction * 0.65f)).coerceIn(0f, 1f))
+            }) {
         SteamGlassHost(
             modifier = Modifier.fillMaxSize().graphicsLayer {
                 alpha = if (flight != null && progress.value < 1f) 0f else progress.value
-                if (flight == null) { scaleX = .96f + .04f * progress.value; scaleY = scaleX }
+                val baseScale = if (flight == null) .96f + .04f * progress.value else 1f
+                val dragScale = 1f - dragFraction * 0.14f
+                scaleX = baseScale * dragScale
+                scaleY = baseScale * dragScale
+                translationY = dragOffsetY.value
             },
             backdropColor = Color.Transparent,
             content = {

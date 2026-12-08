@@ -154,6 +154,7 @@ data class SteamInventoryMarketUiState(
     val batchQuoteCompleted: Int = 0,
     val batchQuoteTotal: Int = 0,
     val batchQuoteError: String? = null,
+    val batchQuoteRefreshingKeys: Set<String> = emptySet(),
     val actionLoading: Boolean = false,
     val lastActionResult: SteamMarketActionResult? = null
 )
@@ -1689,21 +1690,26 @@ class SteamViewModel(
         }
     }
 
-    fun loadBatchMarketQuotes(stacks: List<SteamInventoryItemStack>) {
+    fun loadBatchMarketQuotes(
+        stacks: List<SteamInventoryItemStack>,
+        preserveExisting: Boolean = false
+    ) {
         val account = selectedAccount() ?: return
-        val targets = stacks
-            .filter { it.item.marketable }
-            .distinctBy { it.item.stackKey }
+        val targets = stacks.filter { it.item.marketable }.distinctBy { it.item.stackKey }
         if (targets.isEmpty()) return
-        val wallet = _uiState.value.inventoryMarket.overview?.wallet ?: SteamWalletInfo.Fallback
+        val marketSnapshot = _uiState.value.inventoryMarket
+        if (marketSnapshot.actionLoading) return
+        val wallet = marketSnapshot.overview?.wallet ?: SteamWalletInfo.Fallback
+        val existingQuotes = if (preserveExisting) marketSnapshot.batchQuotes else emptyMap()
         val generation = ++batchQuoteGeneration
         updateInventoryMarket {
             it.copy(
-                batchQuotes = emptyMap(),
+                batchQuotes = existingQuotes,
                 batchQuoteLoading = true,
                 batchQuoteCompleted = 0,
                 batchQuoteTotal = targets.size,
-                batchQuoteError = null
+                batchQuoteError = null,
+                batchQuoteRefreshingKeys = emptySet()
             )
         }
         viewModelScope.launch {
@@ -1711,43 +1717,89 @@ class SteamViewModel(
             if (freshAccount == null) {
                 if (generation == batchQuoteGeneration) {
                     updateInventoryMarket {
-                        it.copy(
-                            batchQuoteLoading = false,
-                            batchQuoteError = "Steam community session unavailable"
-                        )
+                        it.copy(batchQuoteLoading = false, batchQuoteError = appContext.getString(R.string.steam_confirmation_session_expired))
                     }
                 }
                 return@launch
             }
             targets.forEach { stack ->
                 if (generation != batchQuoteGeneration) return@launch
+                val stackKey = stack.item.stackKey
                 val quote = withContext(Dispatchers.IO) {
                     val price = runCatching {
-                        marketService.fetchPriceOverview(
-                            appId = stack.item.appId,
-                            marketHashName = stack.item.marketHashName,
-                            currency = wallet.currency
-                        )
+                        marketService.fetchPriceOverview(stack.item.appId, stack.item.marketHashName, wallet.currency)
                     }.getOrNull()
                     val history = runCatching {
-                        marketService.fetchPriceHistory(
-                            account = freshAccount,
-                            appId = stack.item.appId,
-                            marketHashName = stack.item.marketHashName
-                        )
+                        marketService.fetchPriceHistory(freshAccount, stack.item.appId, stack.item.marketHashName)
                     }.getOrDefault(emptyList())
-                    SteamMarketQuote(price = price, history = history)
+                    SteamMarketQuote(
+                        price = price,
+                        history = history
+                    )
                 }
                 if (generation == batchQuoteGeneration) {
                     updateInventoryMarket { state ->
                         val completed = state.batchQuoteCompleted + 1
                         state.copy(
-                            batchQuotes = state.batchQuotes + (stack.item.stackKey to quote),
+                            batchQuotes = state.batchQuotes + (stackKey to quote),
                             batchQuoteCompleted = completed,
-                            batchQuoteLoading = completed < state.batchQuoteTotal
+                            batchQuoteLoading = completed < state.batchQuoteTotal,
+                            batchQuoteError = if (quote.price == null || quote.history.isEmpty())
+                                appContext.getString(R.string.steam_market_price_unavailable) else state.batchQuoteError
                         )
                     }
                 }
+            }
+        }
+    }
+
+    fun refreshBatchMarketQuote(stack: SteamInventoryItemStack) {
+        val account = selectedAccount() ?: return
+        if (!stack.item.marketable) return
+        val stackKey = stack.item.stackKey
+        val marketSnapshot = _uiState.value.inventoryMarket
+        if (marketSnapshot.actionLoading || marketSnapshot.batchQuoteLoading || stackKey in marketSnapshot.batchQuoteRefreshingKeys) return
+        val wallet = marketSnapshot.overview?.wallet ?: SteamWalletInfo.Fallback
+        val generation = batchQuoteGeneration
+        updateInventoryMarket {
+            it.copy(
+                batchQuotes = it.batchQuotes - stackKey,
+                batchQuoteError = null,
+                batchQuoteRefreshingKeys = it.batchQuoteRefreshingKeys + stackKey
+            )
+        }
+        viewModelScope.launch {
+            val freshAccount = ensureSteamSession(account)
+            if (generation != batchQuoteGeneration) return@launch
+            if (freshAccount == null) {
+                updateInventoryMarket {
+                    it.copy(
+                        batchQuoteRefreshingKeys = it.batchQuoteRefreshingKeys - stackKey,
+                        batchQuoteError = appContext.getString(R.string.steam_confirmation_session_expired)
+                    )
+                }
+                return@launch
+            }
+            val quote = withContext(Dispatchers.IO) {
+                val price = runCatching {
+                    marketService.fetchPriceOverview(stack.item.appId, stack.item.marketHashName, wallet.currency)
+                }.getOrNull()
+                val history = runCatching {
+                    marketService.fetchPriceHistory(freshAccount, stack.item.appId, stack.item.marketHashName)
+                }.getOrDefault(emptyList())
+                SteamMarketQuote(
+                    price = price,
+                    history = history
+                )
+            }
+            if (generation != batchQuoteGeneration) return@launch
+            updateInventoryMarket { state ->
+                state.copy(
+                    batchQuotes = state.batchQuotes + (stackKey to quote),
+                    batchQuoteRefreshingKeys = state.batchQuoteRefreshingKeys - stackKey,
+                    batchQuoteError = if (quote.price == null || quote.history.isEmpty())
+                        appContext.getString(R.string.steam_market_price_unavailable) else state.batchQuoteError
+                )
             }
         }
     }
@@ -1760,7 +1812,8 @@ class SteamViewModel(
                 batchQuoteLoading = false,
                 batchQuoteCompleted = 0,
                 batchQuoteTotal = 0,
-                batchQuoteError = null
+                batchQuoteError = null,
+                batchQuoteRefreshingKeys = emptySet()
             )
         }
     }
@@ -1788,6 +1841,8 @@ class SteamViewModel(
         autoConfirm: Boolean
     ) {
         val account = selectedAccount() ?: return
+        val marketSnapshot = _uiState.value.inventoryMarket
+        if (marketSnapshot.actionLoading || marketSnapshot.batchQuoteLoading || marketSnapshot.batchQuoteRefreshingKeys.isNotEmpty()) return
         val shouldAutoConfirm = autoConfirm && account.canUseConfirmations
         val generation = accountRequestGeneration
         val validEntries = entries.filter {

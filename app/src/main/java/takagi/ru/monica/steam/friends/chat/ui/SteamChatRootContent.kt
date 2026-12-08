@@ -71,7 +71,8 @@ internal fun SteamChatRootContent(
     onToggleVoiceOutput: () -> Unit,
     onSelectVoiceAudioRoute: (SteamVoiceAudioRoute) -> Unit,
     modifier: Modifier = Modifier,
-    onOpenSpace: (() -> Unit)? = null
+    onOpenSpace: (() -> Unit)? = null,
+    onOpenSettings: (() -> Unit)? = null
 ) {
     val reduceAnimations = LocalReduceAnimations.current
     var newChatOpen by remember { mutableStateOf(false) }
@@ -123,7 +124,8 @@ internal fun SteamChatRootContent(
                         onOpenSpace = onOpenSpace,
                         onCreateGroup = onCreateGroup,
                         onRefresh = onRefreshConversations,
-                        refreshing = chatState.sessionsLoading || chatState.sessionsRefreshing || groupChatState.groupsLoading || groupChatState.groupsRefreshing
+                        refreshing = chatState.sessionsLoading || chatState.sessionsRefreshing || groupChatState.groupsLoading || groupChatState.groupsRefreshing,
+                        onOpenSettings = onOpenSettings
                     )
                 }
                 }

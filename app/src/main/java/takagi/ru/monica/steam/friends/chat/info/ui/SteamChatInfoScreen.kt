@@ -168,11 +168,7 @@ internal fun SteamChatInfoScreen(
                             }
                         } else if (directFriend != null) {
                             HeroAvatarFrame {
-                                CompositionLocalProvider(
-                                    LocalSteamAvatarShape provides RoundedCornerShape(18)
-                                ) {
-                                    FriendAvatar(directFriend, 74, showStatus = false)
-                                }
+                                FriendAvatar(directFriend, 74, showStatus = false)
                             }
                         }
                     }

@@ -172,6 +172,7 @@ fun SteamFriendsScreen(
                             filter = filter,
                             onFilterChange = { filterName = it.name },
                             onOpenFriend = { onSelectedFriendIdChange(it.steamId) },
+                            onOpenFriendProfile = { profileSteamId = it.steamId },
                             onRespondToInvite = friendsViewModel::respondToInvite,
                             onRetry = friendsViewModel::refresh,
                             onAddFriend = { onAddFriendOpenChange(true) },

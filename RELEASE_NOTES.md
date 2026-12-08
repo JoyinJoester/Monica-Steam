@@ -2,6 +2,12 @@
 
 ## 中文
 
+- [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17)：新增“我的”和应用内钱包、游戏指南，将社区、库存、市场、交易及账号入口集中组织；Dock 可选新闻、通知、确认、愿望单、库存、资料、好友动态及社区等目的地，并保持自定义导航后的设置入口。
+- [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17)：库存增加分类与高级标签筛选、全选当前已加载且符合筛选的可出售物品；批量出售支持逐项/全部刷新及折叠列表。缺少所选定价数据时要求刷新或手工价格，不静默替换价格方式，刷新中禁止提交。
+- [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17)：新增 Google、MyMemory（英语源文）和 Lingva 翻译选择与原文切换，覆盖简介、评测、指南和库存/创意工坊分类。服务失败保留原文；钱包未知币种、交易历史不可用与指南限流均保留明确状态。
+- [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17)：改善横屏二级页滚动、长账号数值、通知徽标和聊天头像形状，支持好友头像进入资料；补齐徽章完成状态、点数商品的游戏商店跳转、自身账号货币地区及壁纸工坊过滤。页面设置独立保存，参考项目集中到设置。
+- [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17)：加入页面预测性返回、个人统计缩放过渡、图片下滑关闭、M3E 模糊开关和悬浮 Dock。验证范围与外部服务限制见 `docs/verification/issue-17-completion.md`。
+
 - 蒸蒸空间动态独立补齐作者姓名／头像，并通过官方 Web API 批量读取成就等事件的游戏名，批量缺项时按当前语言补查 Steam 公开商店名称，并缓存已确认结果；同时复用当前账号的游戏库名称缓存，旧动态在网络失败时也可补全已有名称。名称优先于图片补全；修复有效游戏 ID 被冗余的 appid=0 遮蔽，缺名称的缓存重新核验，缺失内容仍明确保留未知状态。收起好友区域时同步缩窄头像占位，从左向右连续排列。“在 Steam 查看”交给浏览器打开原始 Steam 网页，避免被应用自己的链接入口接回社区；无可用浏览器时提示打开失败。
 
 - 个人统计使用游戏封面与真实 Steam 头像、紧凑时长和分层连续成就列表；本人／好友平均时长共用单轴双色对比，搭配加粗波浪成就进度、好友头像、游戏徽章与卡片及当前游戏点数商品预览。点数商店与商品打开应用内原生页面，限定当前游戏并隔离缓存，返回保留统计状态。各区块独立加载，隐私或失败不显示为零，切换账号／游戏后拒绝旧请求结果。
@@ -117,6 +123,12 @@
 - 确认列表明确返回会话失效时，更新账号会话并最多重试读取一次；失败提示提供重新登录指引，不再将刷新失败显示为“暂无待确认项目”。
 
 ## English
+
+- [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17): Add Me, an in-app wallet and game guides; group community, inventory, market, trades and account destinations. Custom Dock choices include news, notifications, confirmations, wishlist, inventory, profile, activity and community, while keeping Settings reachable.
+- [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17): Add inventory categories, advanced tags and selection of all currently loaded, filtered marketable items. Batch selling has individual/all price refresh and a collapsible selection. Missing prices require refresh or a manual override; the selected pricing mode is never silently substituted, and refresh blocks submission.
+- [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17): Add Google, MyMemory (English source) and Lingva translation with original-text switching for descriptions, reviews, guides and inventory/Workshop categories. Preserve source text on failure and distinguish unknown wallet currency, unavailable history and guide rate limits.
+- [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17): Improve landscape dialog scrolling, long account values, notification badges and chat avatar shapes; open profiles from friend avatars. Add badge completion, points-item Store links, the current account's currency region and Wallpaper Engine filter corrections. Save page preferences independently and group references in Settings.
+- [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17): Add predictive page back, profile-statistics scale motion, downward image dismissal, an M3E blur switch and floating Dock. See `docs/verification/issue-17-completion.md` for validation scope and service limitations.
 
 - Steam Space loads author names and avatars independently and resolves game names for achievements and other activity through an official Web API batch, with bounded public-store lookups for missing names and a cache of confirmed results per language. The current account’s library name cache also fills missing labels in retained activity, including when news refresh fails. Names load before optional media enrichment. A valid game ID is retained when redundant appid is zero; cached entries with missing names are revalidated and unavailable data stays unknown. Collapsed friend avatars use narrower consecutive slots from the start edge. View on Steam selects a browser for the original Steam web URL, avoiding the app’s own community handler; unavailable browsers report an open failure.
 

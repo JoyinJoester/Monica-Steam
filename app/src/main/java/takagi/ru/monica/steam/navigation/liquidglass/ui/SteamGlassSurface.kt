@@ -50,8 +50,13 @@ internal val LocalSteamGlassEffectsEnabled = staticCompositionLocalOf { true }
 internal enum class SteamGlassRole { CONTROL, TOOLBAR, PANEL, FILTER }
 
 @Composable
-internal fun steamGlassSupported(): Boolean =
-    android.os.Build.VERSION.SDK_INT >= 31 && LocalSteamGlassEffectsEnabled.current
+internal fun steamGlassSupported(): Boolean {
+    if (android.os.Build.VERSION.SDK_INT < 31 || !LocalSteamGlassEffectsEnabled.current) {
+        return false
+    }
+    return LocalSteamDesignStyle.current == SteamDockStyle.LIQUID_GLASS ||
+        takagi.ru.monica.steam.navigation.LocalSteamM3eBlurEnabled.current
+}
 
 @Composable
 internal fun steamGlassActive(): Boolean =

@@ -259,11 +259,11 @@ fun ExpressiveTopBar(
                             focusRequester.requestFocus()
                         }
                     } else {
-                        // 折叠状态：Action Buttons
+                        // 折叠状态：Action Buttons（留出右侧余量避免胶囊圆角裁切顶部红点徽标）
                         Row(
-                            modifier = Modifier.padding(horizontal = 4.dp),
+                            modifier = Modifier.padding(start = 6.dp, end = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(0.dp) // 紧凑排列
+                            horizontalArrangement = Arrangement.spacedBy(0.dp)
                         ) {
                             actions()
                         }

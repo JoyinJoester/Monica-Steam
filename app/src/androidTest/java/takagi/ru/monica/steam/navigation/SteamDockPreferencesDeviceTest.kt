@@ -23,6 +23,40 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SteamDockPreferencesDeviceTest {
+    @Test fun customDestinationsAndM3eOptionsSurviveReopenWithoutChangingOtherStyle() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val file = File(context.filesDir, "dock-issue17-${UUID.randomUUID()}.preferences_pb")
+        var job: Job? = null
+        fun open(): DataStore<Preferences> {
+            val owner = SupervisorJob()
+            job = owner
+            return PreferenceDataStoreFactory.create(scope = CoroutineScope(owner + Dispatchers.IO)) { file }
+        }
+        try {
+            var preferences = SteamDockPreferences(open())
+            assertEquals(SteamDockTab.RECOMMENDED_DEFAULT_ORDER, preferences.fixedOrder.first())
+            val fixed = listOf(SteamDockTab.NEWS, SteamDockTab.INVENTORY, SteamDockTab.ME)
+            val glass = listOf(SteamDockTab.CONFIRMATIONS, SteamDockTab.PROFILE)
+            preferences.updateFixedOrder(fixed)
+            preferences.updateLiquidGlassOrder(glass)
+            preferences.updateM3eFloatingDock(true)
+            preferences.updateM3eBlurEnabled(false)
+            job!!.cancelAndJoin()
+            preferences = SteamDockPreferences(open())
+            val saved = preferences.configuration.first()
+            assertEquals(fixed, saved.fixedOrder)
+            assertEquals(glass, saved.liquidGlassOrder)
+            assertTrue(saved.m3eFloatingDock)
+            assertEquals(false, saved.m3eBlurEnabled)
+            preferences.updateStyle(SteamDockStyle.LIQUID_GLASS)
+            assertEquals(fixed, preferences.fixedOrder.first())
+            assertEquals(glass, preferences.liquidGlassOrder.first())
+        } finally {
+            job?.cancelAndJoin()
+            assertTrue(!file.exists() || file.delete())
+        }
+    }
+
     @Test fun removedTelegramStyleFallsBackAfterReopenWithoutChangingExistingOrders() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val file = File(context.filesDir, "dock-style-fixture-${UUID.randomUUID()}.preferences_pb")

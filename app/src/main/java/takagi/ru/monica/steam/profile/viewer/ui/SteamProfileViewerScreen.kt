@@ -41,7 +41,10 @@ fun SteamProfileViewerScreen(
     target: SteamProfileViewerTarget,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
-    knownSelfGames: List<SteamGame> = emptyList()
+    knownSelfGames: List<SteamGame> = emptyList(),
+    showNavigationBack: Boolean = true,
+    interceptRootBack: Boolean = true,
+    onOpenSettings: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val reduceAnimations = LocalReduceAnimations.current
@@ -91,7 +94,7 @@ fun SteamProfileViewerScreen(
         else -> SteamProfileViewerDestination.Overview
     }
 
-    BackHandler(enabled = true) {
+    BackHandler(enabled = destination != SteamProfileViewerDestination.Overview || interceptRootBack) {
         when {
             selectedFriendSteamId != null -> selectedFriendSteamId = null
             selectedGroupId != null -> selectedGroupId = null
@@ -140,6 +143,8 @@ fun SteamProfileViewerScreen(
                         },
                         onOpenPerfectGames = { showPerfectGames = true },
                         onOpenGame = profileViewModel::openGame,
+                        showNavigationBack = showNavigationBack,
+                        onOpenSettings = onOpenSettings,
                         modifier = Modifier.fillMaxSize()
                     )
                 }

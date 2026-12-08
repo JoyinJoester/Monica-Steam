@@ -6,10 +6,10 @@ import org.junit.Test
 
 class SteamPredictiveBackGuardTest {
     @Test
-    fun predictiveBackIsDisabledLikeMonicaPass() {
+    fun predictiveBackIsEnabledForSteamNavigation() {
         val manifest = projectFile("app/src/main/AndroidManifest.xml").readText()
 
-        assertTrue(manifest.contains("android:enableOnBackInvokedCallback=\"false\""))
+        assertTrue(manifest.contains("android:enableOnBackInvokedCallback=\"true\""))
     }
 
     private fun projectFile(relativePath: String): File {

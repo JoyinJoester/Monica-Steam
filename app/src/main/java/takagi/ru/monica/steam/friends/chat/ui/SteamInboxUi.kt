@@ -4,6 +4,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DynamicFeed
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -30,7 +33,8 @@ internal fun SteamInboxTopBar(
     onOpenSpace: (() -> Unit)? = null,
     onCreateGroup: (() -> Unit)? = null,
     onRefresh: (() -> Unit)? = null,
-    refreshing: Boolean = false
+    refreshing: Boolean = false,
+    onOpenSettings: (() -> Unit)? = null
 ) {
     TelegramSocialSearchTopBar(
         title = stringResource(R.string.steam_chat_title), searchQuery = query,
@@ -41,6 +45,11 @@ internal fun SteamInboxTopBar(
             SteamAccountAvatarButton(account, onShowAccounts, enabled = canSwitchAccounts)
         },
         actions = {
+            if (onOpenSettings != null) {
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_title))
+                }
+            }
             SteamInboxOverflowMenu(onOpenSpace, onCreateGroup, onRefresh, refreshing)
         })
 }

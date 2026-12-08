@@ -47,7 +47,7 @@ internal fun TelegramSocialTheme(content: @Composable () -> Unit) {
 
 @Composable
 internal fun TelegramFriendAvatar(friend: SteamFriend, size: Int = 56) {
-    CompositionLocalProvider(LocalSteamAvatarShape provides CircleShape) { FriendAvatar(friend, size, showStatus = false) }
+    FriendAvatar(friend, size, showStatus = false)
 }
 
 @Composable

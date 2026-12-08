@@ -1,10 +1,11 @@
 package takagi.ru.monica.steam.navigation
 
 import android.content.Context
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -26,14 +27,49 @@ enum class SteamDockTab {
     LIBRARY,
     STORE,
     CHAT,
-    SETTINGS;
+    ME,
+    SETTINGS,
+    NEWS,
+    NOTIFICATIONS,
+    CONFIRMATIONS,
+    WISHLIST,
+    INVENTORY,
+    PROFILE,
+    ACTIVITY,
+    MARKET,
+    COMMUNITY;
 
     companion object {
+        const val MIN_ACTIVE_TABS = 2
+        const val MAX_ACTIVE_TABS = 5
+
         val DEFAULT_ORDER: List<SteamDockTab> = listOf(STORE, LIBRARY, CHAT)
         val LIQUID_GLASS_DEFAULT_ORDER: List<SteamDockTab> =
             listOf(STORE, LIBRARY, CHAT, TOKEN, SETTINGS)
         val FIXED_DEFAULT_ORDER: List<SteamDockTab> =
             listOf(STORE, LIBRARY, CHAT, TOKEN, SETTINGS)
+
+        /** Recommended default Dock tabs for fresh installations featuring the Me hub. */
+        val RECOMMENDED_DEFAULT_ORDER: List<SteamDockTab> =
+            listOf(STORE, LIBRARY, CHAT, TOKEN, ME)
+
+        val ALL_SELECTABLE_DESTINATIONS: List<SteamDockTab> = listOf(
+            STORE,
+            LIBRARY,
+            CHAT,
+            TOKEN,
+            ME,
+            NEWS,
+            NOTIFICATIONS,
+            CONFIRMATIONS,
+            WISHLIST,
+            INVENTORY,
+            PROFILE,
+            ACTIVITY,
+            MARKET,
+            COMMUNITY,
+            SETTINGS
+        )
 
         fun sanitizeOrder(order: List<SteamDockTab>): List<SteamDockTab> {
             return order.distinct().filter { it in DEFAULT_ORDER }
@@ -64,14 +100,37 @@ enum class SteamDockTab {
             FIXED_DEFAULT_ORDER.forEach { tab -> if (tab !in result) result += tab }
             return result
         }
+
+        /**
+         * Normalizes a user-configured Dock selection across all selectable destinations,
+         * preserving custom order and bounding count to [MIN_ACTIVE_TABS]..[MAX_ACTIVE_TABS].
+         */
+        fun normalizeActiveOrder(
+            order: List<SteamDockTab>,
+            fallback: List<SteamDockTab> = RECOMMENDED_DEFAULT_ORDER
+        ): List<SteamDockTab> {
+            val distinct = order.distinct().take(MAX_ACTIVE_TABS)
+            if (distinct.size >= MIN_ACTIVE_TABS) return distinct
+            val filled = distinct.toMutableList()
+            for (candidate in fallback) {
+                if (filled.size >= MIN_ACTIVE_TABS) break
+                if (candidate !in filled) filled += candidate
+            }
+            return filled
+        }
     }
 }
 
 data class SteamDockConfiguration(
     val style: SteamDockStyle,
     val liquidGlassOrder: List<SteamDockTab>,
-    val fixedOrder: List<SteamDockTab>
+    val fixedOrder: List<SteamDockTab>,
+    val m3eFloatingDock: Boolean = false,
+    val m3eBlurEnabled: Boolean = true
 )
+
+internal val LocalSteamM3eFloatingDock = staticCompositionLocalOf { false }
+internal val LocalSteamM3eBlurEnabled = staticCompositionLocalOf { true }
 
 private val LEGACY_DEFAULT_DOCK_ORDER = listOf(
     SteamDockTab.LIBRARY,
@@ -95,12 +154,6 @@ internal fun resolveStoredDockOrder(
     }
 }
 
-/**
- * Resolves a horizontal swipe made on the Dock to the adjacent content tab.
- * The token action is intentionally kept outside the sortable order; when it
- * is selected, a swipe enters from the corresponding edge of the content
- * Dock.  Returning null keeps short/ambiguous drags inert.
- */
 internal fun dockSwipeTarget(
     order: List<SteamDockTab>,
     selected: SteamDockTab,
@@ -119,6 +172,20 @@ internal fun dockSwipeTarget(
         totalDragPx < 0f -> selectedIndex + 1
         else -> selectedIndex - 1
     }
+    return tabs.getOrNull(targetIndex)
+}
+
+internal fun dockActiveSwipeTarget(
+    order: List<SteamDockTab>,
+    selected: SteamDockTab,
+    totalDragPx: Float,
+    thresholdPx: Float
+): SteamDockTab? {
+    if (thresholdPx <= 0f || abs(totalDragPx) < thresholdPx) return null
+    val tabs = SteamDockTab.normalizeActiveOrder(order)
+    val selectedIndex = tabs.indexOf(selected)
+    if (selectedIndex < 0) return null
+    val targetIndex = if (totalDragPx < 0f) selectedIndex + 1 else selectedIndex - 1
     return tabs.getOrNull(targetIndex)
 }
 
@@ -161,6 +228,19 @@ internal fun reorderFixedDockOrder(
     }
 }
 
+internal fun reorderActiveDockOrder(
+    order: List<SteamDockTab>,
+    fromIndex: Int,
+    toIndex: Int
+): List<SteamDockTab> {
+    val normalized = SteamDockTab.normalizeActiveOrder(order)
+    if (fromIndex !in normalized.indices || toIndex !in normalized.indices) return normalized
+    if (fromIndex == toIndex) return normalized
+    return normalized.toMutableList().apply {
+        add(toIndex, removeAt(fromIndex))
+    }
+}
+
 private val Context.steamDockDataStore by preferencesDataStore(name = "monica_steam_dock")
 
 class SteamDockPreferences internal constructor(private val dataStore: DataStore<Preferences>) {
@@ -176,15 +256,34 @@ class SteamDockPreferences internal constructor(private val dataStore: DataStore
                 chatMigrationComplete = preferences[CHAT_MIGRATION_KEY] == true
             )
         }
+        val storedGlass = preferences[LIQUID_GLASS_ORDER_KEY]?.parseDockTabs()
+        val storedFixed = preferences[FIXED_ORDER_KEY]?.parseDockTabs()
+
+        val resolvedGlass = when {
+            !storedGlass.isNullOrEmpty() -> SteamDockTab.normalizeActiveOrder(
+                storedGlass,
+                fallback = SteamDockTab.RECOMMENDED_DEFAULT_ORDER
+            )
+            else -> SteamDockTab.RECOMMENDED_DEFAULT_ORDER
+        }
+        val resolvedFixed = when {
+            !storedFixed.isNullOrEmpty() -> SteamDockTab.normalizeActiveOrder(
+                storedFixed,
+                fallback = SteamDockTab.RECOMMENDED_DEFAULT_ORDER
+            )
+            storedM3eOrder != null -> SteamDockTab.normalizeActiveOrder(
+                resolveFixedDockOrder(stored = null, legacyOrder = legacyOrder),
+                fallback = SteamDockTab.RECOMMENDED_DEFAULT_ORDER
+            )
+            else -> SteamDockTab.RECOMMENDED_DEFAULT_ORDER
+        }
+
         SteamDockConfiguration(
             style = SteamDockStyle.fromStoredValue(preferences[STYLE_KEY]),
-            liquidGlassOrder = SteamDockTab.completeLiquidGlassOrder(
-                preferences[LIQUID_GLASS_ORDER_KEY].parseDockTabs()
-            ),
-            fixedOrder = resolveFixedDockOrder(
-                stored = preferences[FIXED_ORDER_KEY]?.parseDockTabs(),
-                legacyOrder = legacyOrder
-            )
+            liquidGlassOrder = resolvedGlass,
+            fixedOrder = resolvedFixed,
+            m3eFloatingDock = preferences[M3E_FLOATING_DOCK_KEY] == true,
+            m3eBlurEnabled = preferences[M3E_BLUR_ENABLED_KEY] ?: true
         )
     }
 
@@ -201,16 +300,28 @@ class SteamDockPreferences internal constructor(private val dataStore: DataStore
     }
 
     suspend fun updateLiquidGlassOrder(order: List<SteamDockTab>) {
-        val completed = SteamDockTab.completeLiquidGlassOrder(order)
+        val normalized = SteamDockTab.normalizeActiveOrder(order)
         dataStore.edit { preferences ->
-            preferences[LIQUID_GLASS_ORDER_KEY] = completed.joinToString(",") { it.name }
+            preferences[LIQUID_GLASS_ORDER_KEY] = normalized.joinToString(",") { it.name }
         }
     }
 
     suspend fun updateFixedOrder(order: List<SteamDockTab>) {
-        val completed = SteamDockTab.completeFixedOrder(order)
+        val normalized = SteamDockTab.normalizeActiveOrder(order)
         dataStore.edit { preferences ->
-            preferences[FIXED_ORDER_KEY] = completed.joinToString(",") { it.name }
+            preferences[FIXED_ORDER_KEY] = normalized.joinToString(",") { it.name }
+        }
+    }
+
+    suspend fun updateM3eFloatingDock(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[M3E_FLOATING_DOCK_KEY] = enabled
+        }
+    }
+
+    suspend fun updateM3eBlurEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[M3E_BLUR_ENABLED_KEY] = enabled
         }
     }
 
@@ -220,6 +331,8 @@ class SteamDockPreferences internal constructor(private val dataStore: DataStore
         val LIQUID_GLASS_ORDER_KEY = stringPreferencesKey("liquid_glass_dock_order")
         val FIXED_ORDER_KEY = stringPreferencesKey("fixed_dock_order")
         val CHAT_MIGRATION_KEY = booleanPreferencesKey("chat_tab_migrated")
+        val M3E_FLOATING_DOCK_KEY = booleanPreferencesKey("m3e_floating_dock")
+        val M3E_BLUR_ENABLED_KEY = booleanPreferencesKey("m3e_blur_enabled")
     }
 }
 

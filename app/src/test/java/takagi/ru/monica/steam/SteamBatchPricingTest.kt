@@ -128,6 +128,30 @@ class SteamBatchPricingTest {
         assertEquals(88, entries.single().priceReceive)
     }
 
+    @Test
+    fun unavailableModeNeverSilentlyUsesAnotherMarketPrice() {
+        val noHistory = quote.copy(history = emptyList())
+        for (mode in listOf(SteamBatchPriceMode.RECENT_HIGH, SteamBatchPriceMode.RECENT_LOW)) {
+            assertNull(SteamBatchPricing.resolveSellerReceive(mode, noHistory, wallet, null))
+        }
+        assertNull(SteamBatchPricing.resolveSellerReceive(SteamBatchPriceMode.MEDIAN,
+            quote.copy(price = quote.price!!.copy(medianPrice = null)), wallet, null))
+        assertNull(SteamBatchPricing.resolveSellerReceive(SteamBatchPriceMode.LOWEST_LISTING,
+            quote.copy(price = quote.price!!.copy(lowestPrice = null)), wallet, null))
+    }
+
+    @Test
+    fun invalidOrOverflowPricesAreNotSellPrices() {
+        assertNull(SteamBatchPricing.parseLocalizedPriceMinorUnits("-1.00"))
+        assertNull(SteamBatchPricing.parseLocalizedPriceMinorUnits("9223372036854775807"))
+        val invalidHistory = quote.copy(history = listOf(
+            SteamMarketHistoryPoint("invalid", Double.NaN, 1),
+            SteamMarketHistoryPoint("infinite", Double.POSITIVE_INFINITY, 1),
+            SteamMarketHistoryPoint("negative", -1.0, 1)
+        ))
+        assertNull(SteamBatchPricing.resolveSellerReceive(SteamBatchPriceMode.RECENT_HIGH, invalidHistory, wallet, null))
+    }
+
     private fun stack(id: String): SteamInventoryItemStack {
         return SteamInventoryItemStack(
             item = SteamInventoryItem(

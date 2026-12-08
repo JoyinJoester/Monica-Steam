@@ -82,6 +82,8 @@ import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import takagi.ru.monica.R
 import takagi.ru.monica.steam.navigation.SteamDockTab
+import takagi.ru.monica.steam.navigation.icon
+import takagi.ru.monica.steam.navigation.label
 import takagi.ru.monica.steam.navigation.liquidglass.motion.LiquidGlassDockMotionState
 import takagi.ru.monica.steam.navigation.liquidglass.motion.liquidGlassDockHorizontalDrag
 import takagi.ru.monica.steam.navigation.liquidglass.motion.rememberLiquidGlassDockMotionState
@@ -198,7 +200,7 @@ internal fun SteamLiquidGlassDock(
     modifier: Modifier = Modifier
 ) {
     val reduceAnimations = LocalReduceAnimations.current
-    val tabs = remember(order) { SteamDockTab.completeLiquidGlassOrder(order) }
+    val tabs = remember(order) { SteamDockTab.normalizeActiveOrder(order) }
     if (tabs.isEmpty()) return
 
     val selectedIndex = tabs.indexOf(selected)
@@ -595,17 +597,9 @@ private fun resolveLiquidGlassDockWidth(containerWidth: Dp, itemCount: Int): Dp 
 
 @Composable
 private fun SteamDockTab.liquidGlassLabel(): String = when (this) {
-    SteamDockTab.STORE -> stringResource(R.string.steam_store_title)
     SteamDockTab.LIBRARY -> stringResource(R.string.steam_dock_library_label)
     SteamDockTab.CHAT -> stringResource(R.string.steam_dock_chat_label)
-    SteamDockTab.TOKEN -> stringResource(R.string.steam_dock_token)
-    SteamDockTab.SETTINGS -> stringResource(R.string.settings_title)
+    else -> label()
 }
 
-private fun SteamDockTab.liquidGlassIcon(selected: Boolean): ImageVector = when (this) {
-    SteamDockTab.STORE -> if (selected) Icons.Filled.Storefront else Icons.Outlined.Storefront
-    SteamDockTab.LIBRARY -> if (selected) Icons.Filled.SportsEsports else Icons.Outlined.SportsEsports
-    SteamDockTab.CHAT -> if (selected) Icons.Filled.ChatBubble else Icons.Outlined.ChatBubbleOutline
-    SteamDockTab.TOKEN -> if (selected) Icons.Filled.Security else Icons.Outlined.Security
-    SteamDockTab.SETTINGS -> if (selected) Icons.Filled.Settings else Icons.Outlined.Settings
-}
+private fun SteamDockTab.liquidGlassIcon(selected: Boolean): ImageVector = icon(selected = selected)

@@ -1,6 +1,7 @@
 package takagi.ru.monica.steam.store.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CardGiftcard
@@ -47,7 +48,9 @@ internal fun SteamStoreBrowseMenu(
             BadgedBox(
                 badge = {
                     if (activeFilterCount > 0) {
-                        Badge { Text(activeFilterCount.coerceAtMost(99).toString()) }
+                        Badge(modifier = Modifier.offset(x = (-3).dp, y = 3.dp)) {
+                            Text(activeFilterCount.coerceAtMost(99).toString())
+                        }
                     }
                 }
             ) {
@@ -87,7 +90,9 @@ internal fun SteamStoreBrowseMenu(
                 leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null) },
                 trailingIcon = {
                     if (activeFilterCount > 0) {
-                        Badge { Text(activeFilterCount.coerceAtMost(99).toString()) }
+                        Badge(modifier = Modifier.offset(x = (-3).dp, y = 3.dp)) {
+                            Text(activeFilterCount.coerceAtMost(99).toString())
+                        }
                     }
                 },
                 onClick = {

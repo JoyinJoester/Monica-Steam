@@ -56,6 +56,7 @@ public final class DialogCell extends FrameLayout {
         buildLayout(); requestLayout(); invalidate();
     }
     public void setAvatar(Bitmap bitmap) { avatar.setBitmap(bitmap); }
+    public void setAvatarRoundRadius(int radiusPx) { avatar.setRoundRadius(radiusPx); }
     private TextPaint getTimeTextPaint() { return timePaint; }
     private boolean getIsPinned() { return customDialog != null && customDialog.pinned; }
     @Override protected void onMeasure(int w, int h) {

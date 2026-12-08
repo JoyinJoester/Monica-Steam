@@ -77,6 +77,7 @@ internal fun SteamPointsShopScreen(
     modifier: Modifier = Modifier,
     appId: Int? = null,
     initialItem: SteamPointsShopItem? = null,
+    onOpenStoreApp: ((Int) -> Unit)? = null,
     viewModel: SteamPointsShopViewModel = viewModel(key = "steam-points-${appId ?: 0}",
         factory = SteamPointsShopViewModel.factory(LocalContext.current, appId)
     )
@@ -103,6 +104,7 @@ internal fun SteamPointsShopScreen(
                 item = detailItem,
                 onBack = { selectedItem = null },
                 onOpenOfficial = { onOpenOfficial(detailItem.officialUrl) },
+                onOpenGameStore = onOpenStoreApp,
                 modifier = Modifier.fillMaxSize()
             )
             return@AnimatedContent

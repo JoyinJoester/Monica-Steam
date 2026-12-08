@@ -31,6 +31,10 @@ internal fun SteamSpaceRoute(
     onMessage: (String) -> Unit,
     onManageAccounts: () -> Unit,
     onPlatformViewVisibilityChanged: (Boolean) -> Unit = {},
+    newsOnly: Boolean = false,
+    showBack: Boolean = true,
+    interceptRootBack: Boolean = showBack,
+    onOpenSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -71,7 +75,11 @@ internal fun SteamSpaceRoute(
             onShowAllKinds = settingsModel::showAllKinds,
             onRetryContentSettings = settingsModel::retrySave,
             contentSettingsSaving = !settings.ready || settings.saving,
-            contentSettingsFailed = settings.failed
+            contentSettingsFailed = settings.failed,
+            newsOnly = newsOnly,
+            showBack = showBack,
+            interceptRootBack = interceptRootBack,
+            onOpenSettings = onOpenSettings
         )
         if (publishing && account != null) {
             SteamSpaceComposePage(account = account,
@@ -123,3 +131,51 @@ private fun SteamSpaceComposePage(account: SteamAccount, onClose: () -> Unit, on
 
 /** External navigation never carries the account cookie, token, or a third-party scheme. */
 internal fun isSteamSpaceSourceUrl(url: String): Boolean = SteamSpaceLinks.isAllowedSourceUrl(url)
+
+
+@Composable
+internal fun SteamStandaloneSpaceScreen(
+    newsOnly: Boolean = false,
+    showNavigationBack: Boolean = false,
+    onBack: () -> Unit = {},
+    onOpenGame: (Int) -> Unit = {},
+    onMessage: (String) -> Unit = {},
+    onManageAccounts: () -> Unit = {},
+    onOpenSettings: (() -> Unit)? = null,
+    onPlatformViewVisibilityChanged: (Boolean) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val accountSource = remember(context) {
+        takagi.ru.monica.steam.data.SteamAccountSourceRepository.get(context.applicationContext)
+    }
+    val accountState by accountSource.state.collectAsState()
+    val selectedAccount = remember(accountState.accounts, accountState.selectedAccountId) {
+        accountState.accounts.firstOrNull { it.id == accountState.selectedAccountId }
+            ?: accountState.accounts.firstOrNull { it.hasRealSteamId }
+    }
+    val friendsViewModel: takagi.ru.monica.steam.friends.presentation.SteamFriendsViewModel = viewModel(
+        factory = remember(context) {
+            takagi.ru.monica.steam.friends.presentation.SteamFriendsViewModel.factory(context)
+        }
+    )
+    val friendsState by friendsViewModel.uiState.collectAsState()
+    LaunchedEffect(selectedAccount?.id, selectedAccount?.steamId, selectedAccount?.accessToken) {
+        friendsViewModel.selectAccount(selectedAccount)
+    }
+    SteamSpaceRoute(
+        account = selectedAccount,
+        friendsState = friendsState,
+        onRefreshFriends = friendsViewModel::refresh,
+        onBack = onBack,
+        onOpenGame = onOpenGame,
+        onMessage = onMessage,
+        onManageAccounts = onManageAccounts,
+        onPlatformViewVisibilityChanged = onPlatformViewVisibilityChanged,
+        newsOnly = newsOnly,
+        showBack = showNavigationBack,
+        interceptRootBack = false,
+        onOpenSettings = onOpenSettings,
+        modifier = modifier
+    )
+}

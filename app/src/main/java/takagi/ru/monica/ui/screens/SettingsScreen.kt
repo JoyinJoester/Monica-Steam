@@ -1717,7 +1717,13 @@ fun SettingsScreen(
             },
             title = { Text(stringResource(R.string.version_info_dialog_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val versionScrollState = rememberScrollState()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(versionScrollState),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     val githubUrl = SteamReleaseConfig.repositoryUrl
                     val websiteUrl = "https://joyinjoester.github.io/Monica/"
                     val iconSourceUrl = "https://github.com/stratumauth/app/tree/v1.4.0/icons"
@@ -2898,12 +2904,18 @@ fun LanguageSelectionDialog(
         onDismissRequest = onDismiss,
         title = { Text(context.getString(R.string.language)) },
         text = {
-            Column {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Language.values().forEach { language ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 8.dp),
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onLanguageSelected(language) }
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
@@ -2944,6 +2956,7 @@ fun AutoLockSelectionSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(bottom = 32.dp)
         ) {
             Text(
@@ -3220,7 +3233,10 @@ fun ProgressBarStyleDialog(
         onDismissRequest = onDismiss,
         title = { Text(context.getString(R.string.validator_progress_bar_style)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 takagi.ru.monica.data.ProgressBarStyle.values().forEach { style ->
                     ListItem(
                         headlineContent = {

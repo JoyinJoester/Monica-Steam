@@ -3,7 +3,12 @@ package takagi.ru.monica
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
+import androidx.activity.BackEventCompat
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -78,7 +83,11 @@ import takagi.ru.monica.steam.links.domain.SteamExternalLinkRouter
 import takagi.ru.monica.steam.links.domain.SteamExternalLinkTarget
 import takagi.ru.monica.steam.workshop.SteamWorkshopBulkNotifications
 import takagi.ru.monica.steam.workshop.SteamWorkshopTaskProgressHost
+import takagi.ru.monica.steam.me.ui.SteamMeScreen
+import takagi.ru.monica.steam.profile.viewer.ui.SteamStandaloneProfileScreen
+import takagi.ru.monica.steam.space.ui.SteamStandaloneSpaceScreen
 import takagi.ru.monica.steam.token.ui.SteamScreen
+import takagi.ru.monica.steam.wallet.ui.SteamWalletScreen
 import takagi.ru.monica.steam.foundation.ui.setSteamUiScaledContent
 import takagi.ru.monica.steam.store.share.domain.SteamStoreGameShare
 import takagi.ru.monica.steam.store.ui.SteamStoreScreen
@@ -106,6 +115,16 @@ import takagi.ru.monica.utils.AutoBackupManager
 
 private enum class MonicaSteamPage {
     STEAM,
+    ME,
+    WALLET,
+    NEWS,
+    NOTIFICATIONS,
+    CONFIRMATIONS,
+    WISHLIST,
+    INVENTORY,
+    PROFILE,
+    ACTIVITY,
+    MARKET,
     SCANNER,
     HEALTH,
     COMMUNITY,
@@ -184,10 +203,12 @@ class MonicaSteamActivity : BaseMonicaActivity() {
             val dockStyle = dockConfiguration.style
             val liquidGlassDockOrder = dockConfiguration.liquidGlassOrder
             val fixedDockOrder = dockConfiguration.fixedOrder
-            val activeDockOrder = when (dockStyle) {
-                SteamDockStyle.LIQUID_GLASS -> liquidGlassDockOrder
-                SteamDockStyle.FIXED -> fixedDockOrder
-            }
+            val activeDockOrder = SteamDockTab.normalizeActiveOrder(
+                when (dockStyle) {
+                    SteamDockStyle.LIQUID_GLASS -> liquidGlassDockOrder
+                    SteamDockStyle.FIXED -> fixedDockOrder
+                }
+            )
             val homePage = activeDockOrder.firstOrNull()?.toPage() ?: MonicaSteamPage.STEAM
             val systemDarkTheme = isSystemInDarkTheme()
             val darkTheme = when (settings.themeMode) {
@@ -280,6 +301,11 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                     mutableStateOf<String?>(null)
                 }
                 var pendingSteamNotifications by rememberSaveable { mutableStateOf(false) }
+                var pendingSteamSectionName by rememberSaveable { mutableStateOf<String?>(null) }
+                var pendingProfileSteamId by rememberSaveable { mutableStateOf<String?>(null) }
+                var pendingStoreWishlist by rememberSaveable { mutableStateOf(false) }
+                var pendingStorePointsShop by rememberSaveable { mutableStateOf(false) }
+                var pendingStoreFreebies by rememberSaveable { mutableStateOf(false) }
                 var pendingAddSteamAccount by rememberSaveable { mutableStateOf(false) }
                 var isSteamChatThreadOpen by rememberSaveable { mutableStateOf(false) }
                 var isStoreCollectionOpen by remember { mutableStateOf(false) }
@@ -293,7 +319,12 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                         activePlatformViewCount + if (active) 1 else -1
                     ).coerceAtLeast(0)
                 }
-                var backPressedOnce by remember { mutableStateOf(false) }
+                var predictiveBackProgress by remember { mutableFloatStateOf(0f) }
+                var predictiveBackEdge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
+                var pageEntryNonce by remember { mutableIntStateOf(0) }
+                val dockHasSettingsEntry = SteamDockTab.SETTINGS in activeDockOrder || SteamDockTab.ME in activeDockOrder
+                val needDirectSettingsAction = !dockHasSettingsEntry
+                val blurBackdropAllowed = dockStyle == SteamDockStyle.LIQUID_GLASS || dockConfiguration.m3eBlurEnabled
                 val composeScope = rememberCoroutineScope()
                 val liquidGlassBackdrop = rememberSteamLiquidGlassBackdrop()
                 val density = LocalDensity.current
@@ -302,7 +333,7 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                 val useNavigationRail = adaptiveLayout.useNavigationRail && !imeVisible
                 val dockVisible = shouldShowSteamDock(
                     hasConfiguration = true,
-                    isDockPage = currentPage.isDockPage(dockStyle) &&
+                    isDockPage = currentPage.isDockPage(activeDockOrder) &&
                         !(currentPage == MonicaSteamPage.STORE && (isStoreCollectionOpen || isStoreDetailOpen)) &&
                         !(currentPage == MonicaSteamPage.LIBRARY && (isLibraryStoreCollectionOpen || isLibraryDetailOpen)),
                     chatThreadOpen = isSteamChatThreadOpen,
@@ -374,8 +405,8 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                     pendingExternalSteamLink.value = null
                 }
 
-                LaunchedEffect(currentPage, dockStyle) {
-                    if (currentPage.isDockPage(dockStyle) && pageHistory.isNotEmpty()) {
+                LaunchedEffect(currentPage, activeDockOrder) {
+                    if (currentPage.isDockPage(activeDockOrder) && pageHistory.isNotEmpty()) {
                         pageHistory = emptyList()
                     }
                     if (
@@ -387,8 +418,9 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                 }
 
                 fun navigateTo(page: MonicaSteamPage) {
+                    pageEntryNonce++
                     if (page == currentPage) return
-                    pageHistory = if (page.isDockPage(dockStyle)) {
+                    pageHistory = if (page.isDockPage(activeDockOrder)) {
                         emptyList()
                     } else {
                         pageHistory + currentPage.name
@@ -421,8 +453,10 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                 CompositionLocalProvider(
                     LocalReduceAnimations provides settings.reduceAnimations,
                     LocalSteamDesignStyle provides dockStyle,
+                    takagi.ru.monica.steam.navigation.LocalSteamM3eFloatingDock provides dockConfiguration.m3eFloatingDock,
+                    takagi.ru.monica.steam.navigation.LocalSteamM3eBlurEnabled provides dockConfiguration.m3eBlurEnabled,
                     LocalSteamGlassEffectsEnabled provides !isPlatformViewActive,
-                    LocalSteamPopupBackdrop provides liquidGlassBackdrop.takeIf { !isPlatformViewActive }
+                    LocalSteamPopupBackdrop provides liquidGlassBackdrop.takeIf { !isPlatformViewActive && blurBackdropAllowed }
                 ) {
                     SteamStartupGate(
                         settings = settings,
@@ -432,33 +466,25 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                         securityManager = securityManager
                     ) {
                     SteamWorkshopTaskProgressHost(workshopTaskKey) { pendingWorkshopTask.value = null }
-                    BackHandler(enabled = true) {
-                        if (pageHistory.isNotEmpty()) {
-                            navigateBack()
-                            return@BackHandler
-                        }
-
-                        if (currentPage.isDockPage(dockStyle)) {
-                            if (backPressedOnce) {
-                                this@MonicaSteamActivity.finish()
-                            } else {
-                                backPressedOnce = true
-                                Toast.makeText(
-                                    this@MonicaSteamActivity,
-                                    getString(R.string.press_back_again_to_exit),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                                composeScope.launch {
-                                    delay(MONICA_BACK_EXIT_TIMEOUT_MS)
-                                    backPressedOnce = false
-                                }
+                    val canPredictiveBack = pageHistory.isNotEmpty() ||
+                        !currentPage.isDockPage(activeDockOrder) ||
+                        currentPage != homePage
+                    PredictiveBackHandler(enabled = canPredictiveBack) { progressFlow ->
+                        try {
+                            progressFlow.collect { backEvent ->
+                                predictiveBackProgress = backEvent.progress
+                                predictiveBackEdge = backEvent.swipeEdge
                             }
-                            return@BackHandler
+                            predictiveBackProgress = 0f
+                            if (pageHistory.isNotEmpty() || !currentPage.isDockPage(activeDockOrder)) {
+                                navigateBack()
+                            } else if (currentPage != homePage) {
+                                currentPage = homePage
+                            }
+                        } catch (cancelled: CancellationException) {
+                            predictiveBackProgress = 0f
+                            throw cancelled
                         }
-
-                        // Recovery path for a restored secondary page whose saved
-                        // parent history is unavailable.
-                        navigateBack()
                     }
 
                     Surface(
@@ -484,10 +510,22 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                                                     start = if (useNavigationRail && dockVisible) 80.dp else 0.dp
                                                 )
                                                 .steamWindowHorizontalPadding()
+                                                .graphicsLayer {
+                                                    if (predictiveBackProgress > 0f && !settings.reduceAnimations) {
+                                                        val p = predictiveBackProgress.coerceIn(0f, 1f)
+                                                        val scale = 1f - 0.06f * p
+                                                        scaleX = scale
+                                                        scaleY = scale
+                                                        val dir = if (predictiveBackEdge == BackEventCompat.EDGE_RIGHT) -1f else 1f
+                                                        translationX = dir * 20.dp.toPx() * p
+                                                        shape = RoundedCornerShape((24f * p).dp)
+                                                        clip = true
+                                                    }
+                                                }
                                                 .steamLiquidGlassBackdropSource(
                                                     backdrop = liquidGlassBackdrop,
                                                     enabled = liquidGlassEffectsEnabled ||
-                                                        (!isPlatformViewActive && liquidGlassBackdrop.consumers > 0)
+                                                        (!isPlatformViewActive && blurBackdropAllowed && liquidGlassBackdrop.consumers > 0)
                                                 ),
                                             targetPage = currentPage,
                                             retainedPages = remember(activeDockOrder) {
@@ -497,9 +535,9 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                                             label = "monica_steam_page_transition",
                                             transitionSpec = { initialPage, targetPage ->
                                                 steamPageTransition(settings.reduceAnimations,
-                                                    forward = if (initialPage.isDockPage(dockStyle) && targetPage.isDockPage(dockStyle)) {
+                                                    forward = if (initialPage.isDockPage(activeDockOrder) && targetPage.isDockPage(activeDockOrder)) {
                                                         activeDockOrder.indexOf(targetPage.toDockTab()) > activeDockOrder.indexOf(initialPage.toDockTab())
-                                                    } else !targetPage.isDockPage(dockStyle))
+                                                    } else !targetPage.isDockPage(activeDockOrder))
                                             }
                                         ) { page ->
                                             when (page) {
@@ -550,9 +588,203 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                                         dockPreferences.updateFixedOrder(order)
                                     }
                                 },
-                                showNavigationBack = false,
+                                m3eFloatingDock = dockConfiguration.m3eFloatingDock,
+                                onM3eFloatingDockChange = { enabled ->
+                                    composeScope.launch {
+                                        dockPreferences.updateM3eFloatingDock(enabled)
+                                    }
+                                },
+                                m3eBlurEnabled = dockConfiguration.m3eBlurEnabled,
+                                onM3eBlurEnabledChange = { enabled ->
+                                    composeScope.launch {
+                                        dockPreferences.updateM3eBlurEnabled(enabled)
+                                    }
+                                },
+                                showNavigationBack = !MonicaSteamPage.SETTINGS.isDockPage(activeDockOrder),
                                 modifier = Modifier.fillMaxSize()
                             )
+                        }
+
+                        MonicaSteamPage.ME -> {
+                            SteamMeScreen(
+                                onOpenWallet = { navigateTo(MonicaSteamPage.WALLET) },
+                                onOpenInventory = { navigateTo(MonicaSteamPage.INVENTORY) },
+                                onOpenMarket = { navigateTo(MonicaSteamPage.MARKET) },
+                                onOpenTradeOffers = {
+                                    pendingSteamSectionName = "TRADE_OFFERS"
+                                    navigateTo(MonicaSteamPage.STEAM)
+                                },
+                                onOpenConfirmations = { navigateTo(MonicaSteamPage.CONFIRMATIONS) },
+                                onOpenNotifications = { navigateTo(MonicaSteamPage.NOTIFICATIONS) },
+                                onOpenCommunity = { steamId ->
+                                    pendingCommunitySteamId = steamId
+                                    navigateTo(MonicaSteamPage.COMMUNITY)
+                                },
+                                onOpenActivity = { navigateTo(MonicaSteamPage.ACTIVITY) },
+                                onOpenNews = { navigateTo(MonicaSteamPage.NEWS) },
+                                onOpenProfile = { steamId ->
+                                    pendingProfileSteamId = steamId
+                                    navigateTo(MonicaSteamPage.PROFILE)
+                                },
+                                onOpenWishlist = {
+                                    navigateTo(MonicaSteamPage.WISHLIST)
+                                },
+                                onOpenPointsShop = {
+                                    pendingStorePointsShop = true
+                                    navigateTo(MonicaSteamPage.STORE)
+                                },
+                                onOpenFreebies = {
+                                    pendingStoreFreebies = true
+                                    navigateTo(MonicaSteamPage.STORE)
+                                },
+                                onOpenBackup = { navigateTo(MonicaSteamPage.MAFILE_TRANSFER) },
+                                onOpenSettings = { navigateTo(MonicaSteamPage.SETTINGS) },
+                                onAddSteamAccount = ::openSteamAccountAddition,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+
+                        MonicaSteamPage.WALLET -> {
+                            SteamWalletScreen(
+                                onNavigateBack = { navigateBack() },
+                                onAddSteamAccount = ::openSteamAccountAddition,
+                                onPlatformViewVisibilityChanged = onPlatformViewVisibilityChanged,
+                                showNavigationBack = true,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+
+                        MonicaSteamPage.NEWS -> {
+                            SteamStandaloneSpaceScreen(
+                                newsOnly = true,
+                                showNavigationBack = !MonicaSteamPage.NEWS.isDockPage(activeDockOrder),
+                                onBack = { navigateBack() },
+                                onOpenGame = { appId ->
+                                    pendingStoreAppId = appId
+                                    navigateTo(MonicaSteamPage.STORE)
+                                },
+                                onMessage = { partnerSteamId ->
+                                    pendingChatPartnerSteamId = partnerSteamId
+                                    navigateTo(MonicaSteamPage.CHAT)
+                                },
+                                onManageAccounts = ::openSteamAccountAddition,
+                                onOpenSettings = if (needDirectSettingsAction) ({ navigateTo(MonicaSteamPage.SETTINGS) }) else null,
+                                onPlatformViewVisibilityChanged = onPlatformViewVisibilityChanged,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+
+                        MonicaSteamPage.ACTIVITY -> {
+                            SteamStandaloneSpaceScreen(
+                                newsOnly = false,
+                                showNavigationBack = !MonicaSteamPage.ACTIVITY.isDockPage(activeDockOrder),
+                                onBack = { navigateBack() },
+                                onOpenGame = { appId ->
+                                    pendingStoreAppId = appId
+                                    navigateTo(MonicaSteamPage.STORE)
+                                },
+                                onMessage = { partnerSteamId ->
+                                    pendingChatPartnerSteamId = partnerSteamId
+                                    navigateTo(MonicaSteamPage.CHAT)
+                                },
+                                onManageAccounts = ::openSteamAccountAddition,
+                                onOpenSettings = if (needDirectSettingsAction) ({ navigateTo(MonicaSteamPage.SETTINGS) }) else null,
+                                onPlatformViewVisibilityChanged = onPlatformViewVisibilityChanged,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+
+                        MonicaSteamPage.PROFILE -> {
+                            SteamStandaloneProfileScreen(
+                                requestedSteamId = pendingProfileSteamId,
+                                showNavigationBack = !MonicaSteamPage.PROFILE.isDockPage(activeDockOrder),
+                                onNavigateBack = {
+                                    pendingProfileSteamId = null
+                                    navigateBack()
+                                },
+                                onOpenSettings = if (needDirectSettingsAction) ({ navigateTo(MonicaSteamPage.SETTINGS) }) else null,
+                                onAddSteamAccount = ::openSteamAccountAddition,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+
+                        MonicaSteamPage.WISHLIST -> {
+                            SteamStoreScreen(
+                                showNavigationBack = !MonicaSteamPage.WISHLIST.isDockPage(activeDockOrder),
+                                onNavigateBack = { navigateBack() },
+                                onOpenSettings = { navigateTo(MonicaSteamPage.SETTINGS) },
+                                onOpenNotifications = { navigateTo(MonicaSteamPage.NOTIFICATIONS) },
+                                onOpenWallet = { navigateTo(MonicaSteamPage.WALLET) },
+                                onAddSteamAccount = ::openSteamAccountAddition,
+                                onOpenChatShare = { partnerSteamId, share ->
+                                    pendingChatPartnerSteamId = partnerSteamId
+                                    pendingChatGameShare = share
+                                    pendingChatGameSharePartnerSteamId = partnerSteamId
+                                    navigateTo(MonicaSteamPage.CHAT)
+                                },
+                                initialWishlistOpen = true,
+                                standaloneWishlist = true,
+                                entryNonce = pageEntryNonce,
+                                showDirectSettingsAction = needDirectSettingsAction,
+                                onPlatformViewVisibilityChanged = onPlatformViewVisibilityChanged,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+
+                        MonicaSteamPage.NOTIFICATIONS,
+                        MonicaSteamPage.CONFIRMATIONS,
+                        MonicaSteamPage.INVENTORY,
+                        MonicaSteamPage.MARKET -> {
+                            val sectionName = when (page) {
+                                MonicaSteamPage.NOTIFICATIONS -> "NOTIFICATIONS"
+                                MonicaSteamPage.CONFIRMATIONS -> "CONFIRMATIONS"
+                                MonicaSteamPage.INVENTORY -> "INVENTORY"
+                                MonicaSteamPage.MARKET -> "MARKET"
+                                else -> "CODE"
+                            }
+                            SteamAppLockGate(
+                                enabled = shouldProtectSteamSensitiveSurface(
+                                    tokenPageOnly = settings.steamLockTokenPageOnly,
+                                    startupVerificationBypass = settings.disablePasswordVerification
+                                ),
+                                allowStartupVerificationBypass = false,
+                                settings = settings,
+                                settingsViewModel = steamSettingsViewModel,
+                                passwordViewModel = passwordViewModel,
+                                securityManager = securityManager
+                            ) {
+                                SteamScreen(
+                                    initialSectionName = sectionName,
+                                    entryNonce = pageEntryNonce,
+                                    showNavigationBack = !page.isDockPage(activeDockOrder),
+                                    onNavigateBack = { navigateBack() },
+                                    showDirectSettingsAction = needDirectSettingsAction,
+                                    showStandaloneSettingsEntry = true,
+                                    onOpenStandaloneSettings = { navigateTo(MonicaSteamPage.SETTINGS) },
+                                    onOpenBackup = { navigateTo(MonicaSteamPage.MAFILE_TRANSFER) },
+                                    onOpenCommunity = { steamId ->
+                                        pendingCommunitySteamId = steamId
+                                        navigateTo(MonicaSteamPage.COMMUNITY)
+                                    },
+                                    onOpenMe = { navigateTo(MonicaSteamPage.ME) },
+                                    onOpenStoreApp = { appId ->
+                                        pendingStoreAppId = appId
+                                        navigateTo(MonicaSteamPage.STORE)
+                                    },
+                                    onOpenChat = { partnerSteamId ->
+                                        pendingChatGameShare = null
+                                        pendingChatGameSharePartnerSteamId = null
+                                        pendingChatPartnerSteamId = partnerSteamId
+                                        navigateTo(MonicaSteamPage.CHAT)
+                                    },
+                                    onScanSteamQrCode = { accountId ->
+                                        scannerAccountId = accountId
+                                        navigateTo(MonicaSteamPage.SCANNER)
+                                    },
+                                    onPlatformViewVisibilityChanged = onPlatformViewVisibilityChanged,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
                         }
 
                         MonicaSteamPage.HEALTH -> {
@@ -573,6 +805,8 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                                 },
                                 onOpenStore = { navigateTo(MonicaSteamPage.STORE) },
                                 onAddSteamAccount = ::openSteamAccountAddition,
+                                showNavigationBack = !MonicaSteamPage.COMMUNITY.isDockPage(activeDockOrder),
+                                onOpenSettings = if (needDirectSettingsAction) ({ navigateTo(MonicaSteamPage.SETTINGS) }) else null,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -609,8 +843,10 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                                 showNavigationBack = false,
                                 onOpenSettings = { navigateTo(MonicaSteamPage.SETTINGS) },
                                 onOpenNotifications = {
-                                    pendingSteamNotifications = true
-                                    navigateTo(MonicaSteamPage.STEAM)
+                                    navigateTo(MonicaSteamPage.NOTIFICATIONS)
+                                },
+                                onOpenWallet = {
+                                    navigateTo(MonicaSteamPage.WALLET)
                                 },
                                 onAddSteamAccount = ::openSteamAccountAddition,
                                 onOpenChatShare = { partnerSteamId, share ->
@@ -625,6 +861,12 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                                 onInitialWebUrlConsumed = { pendingStoreWebUrl = null },
                                 initialWorkshopShare = pendingWorkshopShare.takeIf { currentPage == MonicaSteamPage.STORE },
                                 onInitialWorkshopShareConsumed = { pendingWorkshopShare = null },
+                                initialWishlistOpen = pendingStoreWishlist && currentPage == MonicaSteamPage.STORE,
+                                onInitialWishlistConsumed = { pendingStoreWishlist = false },
+                                initialPointsShopOpen = pendingStorePointsShop && currentPage == MonicaSteamPage.STORE,
+                                onInitialPointsShopConsumed = { pendingStorePointsShop = false },
+                                initialFreebiesOpen = pendingStoreFreebies && currentPage == MonicaSteamPage.STORE,
+                                onInitialFreebiesConsumed = { pendingStoreFreebies = false },
                                 onPlatformViewVisibilityChanged = onPlatformViewVisibilityChanged,
                                 onCollectionVisibilityChanged = { isStoreCollectionOpen = it },
                                 onDetailVisibilityChanged = { isStoreDetailOpen = it },
@@ -661,6 +903,7 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                                     navigateTo(MonicaSteamPage.STORE)
                                 },
                                 onAddSteamAccount = ::openSteamAccountAddition,
+                                onOpenSettings = if (needDirectSettingsAction) ({ navigateTo(MonicaSteamPage.SETTINGS) }) else null,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -775,6 +1018,7 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                                 securityManager = securityManager
                             ) {
                                 SteamScreen(
+                                    showDirectSettingsAction = needDirectSettingsAction,
                                     showStandaloneSettingsEntry = true,
                                     onOpenStandaloneSettings = {
                                         navigateTo(MonicaSteamPage.SETTINGS)
@@ -794,6 +1038,11 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                                     onAddAccountEntryConsumed = {
                                         pendingAddSteamAccount = false
                                     },
+                                    requestedSectionName = pendingSteamSectionName.takeIf { currentPage == MonicaSteamPage.STEAM },
+                                    onRequestedSectionConsumed = {
+                                        pendingSteamSectionName = null
+                                    },
+                                    onOpenMe = { navigateTo(MonicaSteamPage.ME) },
                                     onOpenStoreApp = { appId ->
                                         pendingStoreAppId = appId
                                         navigateTo(MonicaSteamPage.STORE)
@@ -826,7 +1075,7 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                     }
 
                             CompositionLocalProvider(LocalSteamGlassBackdrop provides
-                                liquidGlassBackdrop.takeIf { !isPlatformViewActive }) {
+                                liquidGlassBackdrop.takeIf { !isPlatformViewActive && blurBackdropAllowed }) {
                             if (useNavigationRail && dockVisible) {
                                 SteamAdaptiveNavigationRail(
                                     modifier = Modifier
@@ -835,14 +1084,10 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                                         .steamWindowTopPadding()
                                         .steamWindowBottomOnlyPadding()
                                         .zIndex(2f),
-                                    order = when (dockStyle) {
-                                        SteamDockStyle.LIQUID_GLASS ->
-                                            SteamDockTab.completeLiquidGlassOrder(liquidGlassDockOrder)
-                                        SteamDockStyle.FIXED ->
-                                            SteamDockTab.completeFixedOrder(fixedDockOrder)
-                                    },
+                                    order = activeDockOrder,
                                     selected = currentPage.toDockTab(),
                                     onSelected = { tab ->
+                                        pageEntryNonce++
                                         pageHistory = emptyList()
                                         currentPage = tab.toPage()
                                     }
@@ -861,6 +1106,7 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                                         backdrop = liquidGlassBackdrop,
                                         runtimeEffectsEnabled = liquidGlassEffectsEnabled,
                                         onSelected = { tab ->
+                                            pageEntryNonce++
                                             pageHistory = emptyList()
                                             currentPage = tab.toPage()
                                         }
@@ -875,6 +1121,7 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                                     order = fixedDockOrder,
                                     selected = currentPage.toDockTab(),
                                     onSelected = { tab ->
+                                        pageEntryNonce++
                                         pageHistory = emptyList()
                                         currentPage = tab.toPage()
                                     }
@@ -954,48 +1201,53 @@ class MonicaSteamActivity : BaseMonicaActivity() {
 
 }
 
-private fun MonicaSteamPage.isDockPage(style: SteamDockStyle): Boolean = when (this) {
-    MonicaSteamPage.STEAM,
-    MonicaSteamPage.LIBRARY,
-    MonicaSteamPage.STORE,
-    MonicaSteamPage.CHAT -> true
-    MonicaSteamPage.SETTINGS -> style == SteamDockStyle.LIQUID_GLASS ||
-        style == SteamDockStyle.FIXED
-    MonicaSteamPage.SCANNER,
-    MonicaSteamPage.HEALTH,
-    MonicaSteamPage.COMMUNITY,
-    MonicaSteamPage.MAFILE_TRANSFER,
-    MonicaSteamPage.WEBDAV_BACKUP -> false
-    MonicaSteamPage.MDBX,
-    MonicaSteamPage.MDBX_CREATE,
-    MonicaSteamPage.MDBX_OPEN,
-    MonicaSteamPage.MDBX_WEBDAV_CREATE,
-    MonicaSteamPage.MDBX_WEBDAV_OPEN,
-    MonicaSteamPage.MDBX_ONEDRIVE_CREATE,
-    MonicaSteamPage.MDBX_ONEDRIVE_OPEN -> false
-}
-
-private fun MonicaSteamPage.toDockTab(): SteamDockTab = when (this) {
+private fun MonicaSteamPage.toDockTabOrNull(): SteamDockTab? = when (this) {
+    MonicaSteamPage.STEAM -> SteamDockTab.TOKEN
     MonicaSteamPage.LIBRARY -> SteamDockTab.LIBRARY
     MonicaSteamPage.STORE -> SteamDockTab.STORE
     MonicaSteamPage.CHAT -> SteamDockTab.CHAT
+    MonicaSteamPage.ME -> SteamDockTab.ME
     MonicaSteamPage.SETTINGS -> SteamDockTab.SETTINGS
-    else -> SteamDockTab.TOKEN
+    MonicaSteamPage.NEWS -> SteamDockTab.NEWS
+    MonicaSteamPage.NOTIFICATIONS -> SteamDockTab.NOTIFICATIONS
+    MonicaSteamPage.CONFIRMATIONS -> SteamDockTab.CONFIRMATIONS
+    MonicaSteamPage.WISHLIST -> SteamDockTab.WISHLIST
+    MonicaSteamPage.INVENTORY -> SteamDockTab.INVENTORY
+    MonicaSteamPage.PROFILE -> SteamDockTab.PROFILE
+    MonicaSteamPage.ACTIVITY -> SteamDockTab.ACTIVITY
+    MonicaSteamPage.MARKET -> SteamDockTab.MARKET
+    MonicaSteamPage.COMMUNITY -> SteamDockTab.COMMUNITY
+    else -> null
 }
+
+private fun MonicaSteamPage.isDockPage(activeOrder: List<SteamDockTab>): Boolean =
+    toDockTabOrNull()?.let { it in activeOrder } == true
+
+private fun MonicaSteamPage.toDockTab(): SteamDockTab =
+    toDockTabOrNull() ?: SteamDockTab.TOKEN
 
 private fun SteamDockTab.toPage(): MonicaSteamPage = when (this) {
     SteamDockTab.TOKEN -> MonicaSteamPage.STEAM
     SteamDockTab.LIBRARY -> MonicaSteamPage.LIBRARY
     SteamDockTab.STORE -> MonicaSteamPage.STORE
     SteamDockTab.CHAT -> MonicaSteamPage.CHAT
+    SteamDockTab.ME -> MonicaSteamPage.ME
     SteamDockTab.SETTINGS -> MonicaSteamPage.SETTINGS
+    SteamDockTab.NEWS -> MonicaSteamPage.NEWS
+    SteamDockTab.NOTIFICATIONS -> MonicaSteamPage.NOTIFICATIONS
+    SteamDockTab.CONFIRMATIONS -> MonicaSteamPage.CONFIRMATIONS
+    SteamDockTab.WISHLIST -> MonicaSteamPage.WISHLIST
+    SteamDockTab.INVENTORY -> MonicaSteamPage.INVENTORY
+    SteamDockTab.PROFILE -> MonicaSteamPage.PROFILE
+    SteamDockTab.ACTIVITY -> MonicaSteamPage.ACTIVITY
+    SteamDockTab.MARKET -> MonicaSteamPage.MARKET
+    SteamDockTab.COMMUNITY -> MonicaSteamPage.COMMUNITY
 }
 
-internal fun initialSteamDockPage(order: List<SteamDockTab>): String =
-    when (SteamDockTab.sanitizeOrder(order).firstOrNull() ?: SteamDockTab.TOKEN) {
+internal fun initialSteamDockPage(order: List<SteamDockTab>): String {
+    val first = order.distinct().firstOrNull() ?: return "STEAM"
+    return when (first) {
         SteamDockTab.TOKEN -> "STEAM"
-        SteamDockTab.LIBRARY -> "LIBRARY"
-        SteamDockTab.STORE -> "STORE"
-        SteamDockTab.CHAT -> "CHAT"
-        SteamDockTab.SETTINGS -> "SETTINGS"
+        else -> first.name
     }
+}

@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -54,6 +56,8 @@ import takagi.ru.monica.steam.store.domain.SteamReviewSentimentFilter
 import takagi.ru.monica.steam.store.domain.SteamReviewTimeFilter
 import takagi.ru.monica.steam.store.domain.SteamStoreReviews
 import takagi.ru.monica.steam.store.domain.SteamUserReview
+import takagi.ru.monica.steam.foundation.translation.SteamTranslateToggleButton
+import takagi.ru.monica.steam.foundation.translation.rememberSteamTranslateText
 import takagi.ru.monica.steam.richtext.ui.SteamRichText
 import takagi.ru.monica.ui.components.MonicaModalBottomSheet
 
@@ -255,7 +259,11 @@ private fun SteamStoreReviewFilterSheet(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 SteamReviewChoiceGroup(
@@ -388,14 +396,18 @@ private fun SteamStoreReviewCard(
                 votedUp = review.votedUp,
                 metadata = listOfNotNull(reviewMetadata(review),
                     review.createdAt.takeIf { it > 0L }?.let(::formatReviewDate)).joinToString(" · "))
+            val translateState = rememberSteamTranslateText(review.body)
             SelectionContainer {
                 SteamRichText(
-                    source = review.body,
+                    source = translateState.displayedText,
                     onOpenLink = { url -> openSteamReviewLink(context, url) },
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = if (showFullBody) Int.MAX_VALUE else 6,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+            if (review.body.isNotBlank()) {
+                SteamTranslateToggleButton(state = translateState)
             }
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

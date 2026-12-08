@@ -119,6 +119,30 @@ class SteamImageViewerMotionTest {
         compose.onNodeWithTag("steam-image-flight").assertDoesNotExist()
         compose.mainClock.advanceTimeBy(350); assertEquals(1, closes)
     }
+    @Test fun downwardDragClosesViewerAndRestoresThumbnail() {
+        mount(reduced = true); open()
+        compose.onNodeWithTag("steam-image-viewer").performTouchInput {
+            swipe(start = androidx.compose.ui.geometry.Offset(centerX, height * .35f),
+                end = androidx.compose.ui.geometry.Offset(centerX, height * .85f), durationMillis = 450)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("steam-image-viewer").assertDoesNotExist()
+        compose.onNodeWithTag("thumbnail").assertIsDisplayed()
+        assertEquals(1, closes)
+    }
+
+    @Test fun shortDownwardDragKeepsViewerAndCloseButtonWorks() {
+        mount(reduced = true); open()
+        compose.onNodeWithTag("steam-image-viewer").performTouchInput {
+            swipe(start = center, end = center + androidx.compose.ui.geometry.Offset(0f, 80f), durationMillis = 300)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("steam-image-viewer").assertIsDisplayed()
+        assertEquals(0, closes)
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.steam_store_screenshot_close)).performClick()
+        compose.waitForIdle(); assertEquals(1, closes)
+    }
+
     @Test fun reducedMotionOpensAndClosesWithoutImageFlight() {
         mount(reduced = true); open()
         compose.onNodeWithTag("steam-image-flight").assertDoesNotExist()

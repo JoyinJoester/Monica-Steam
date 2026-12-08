@@ -20,6 +20,22 @@ class SteamInventoryMarketParserTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test
+    fun tagsKeepCanonicalIdentityEvenWhenLocalisedLabelsCollide() {
+        val payload = json.parseToJsonElement("""
+            {"assets":[{"appid":"730","contextid":"2","assetid":"1","classid":"10","instanceid":"0","amount":"1"}],
+             "descriptions":[{"classid":"10","instanceid":"0","name":"Synthetic","marketable":1,
+               "tags":[
+                 {"category":"type","internal_name":"weapon","localized_category_name":"Same label","localized_tag_name":"Weapon"},
+                 {"category":"rarity","internal_name":"rare","localized_category_name":"Same label","localized_tag_name":"Rare"}
+               ]}],"success":1}
+        """).jsonObject
+        val tags = SteamInventoryService.parseInventoryPage(payload).items.single().tags
+        assertEquals(listOf("type", "rarity"), tags.map { it.category })
+        assertEquals(listOf("weapon", "rare"), tags.map { it.internalName })
+        assertEquals(listOf("Same label", "Same label"), tags.map { it.localizedCategoryName })
+    }
+
+    @Test
     fun overviewParsesGamesContextsAndWallet() {
         val html = """
             <script>

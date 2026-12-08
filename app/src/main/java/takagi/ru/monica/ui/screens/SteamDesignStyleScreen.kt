@@ -27,7 +27,10 @@ import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.BlurOn
+import androidx.compose.material.icons.filled.Dock
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material3.Switch
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
@@ -55,7 +58,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import takagi.ru.monica.R
+import takagi.ru.monica.steam.navigation.LocalSteamM3eBlurEnabled
 import takagi.ru.monica.steam.navigation.SteamDockStyle
+import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassRole
+import takagi.ru.monica.steam.navigation.liquidglass.ui.steamGlassAvailable
 import takagi.ru.monica.steam.navigation.liquidglass.render.isSteamLiquidGlassRuntimeSupported
 import takagi.ru.monica.steam.navigation.liquidglass.ui.LocalSteamDesignStyle
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassHost
@@ -68,6 +74,10 @@ import takagi.ru.monica.steam.navigation.ui.LocalSteamDockContentClearance
 internal fun SteamDesignStyleScreen(
     style: SteamDockStyle,
     onStyleChange: (SteamDockStyle) -> Unit,
+    m3eFloatingDock: Boolean = false,
+    onM3eFloatingDockChange: (Boolean) -> Unit = {},
+    m3eBlurEnabled: Boolean = true,
+    onM3eBlurEnabledChange: (Boolean) -> Unit = {},
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -97,8 +107,14 @@ internal fun SteamDesignStyleScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item(key = "preview") {
-                CompositionLocalProvider(LocalSteamDesignStyle provides selected) {
-                    SteamDesignStylePreview(selected)
+                CompositionLocalProvider(
+                    LocalSteamDesignStyle provides selected,
+                    LocalSteamM3eBlurEnabled provides m3eBlurEnabled
+                ) {
+                    SteamDesignStylePreview(
+                        style = selected,
+                        m3eFloatingDock = m3eFloatingDock
+                    )
                 }
             }
             item(key = "options") {
@@ -126,6 +142,26 @@ internal fun SteamDesignStyleScreen(
                                     onStyleChange(candidate)
                                 }
                             }
+                        )
+                    }
+                }
+            }
+            if (selected == SteamDockStyle.FIXED) {
+                item(key = "m3e_options") {
+                    SettingsGroup {
+                        SettingsItemWithSwitch(
+                            icon = Icons.Default.Dock,
+                            title = stringResource(R.string.steam_m3e_floating_dock_title),
+                            subtitle = stringResource(R.string.steam_m3e_floating_dock_desc),
+                            checked = m3eFloatingDock,
+                            onCheckedChange = onM3eFloatingDockChange
+                        )
+                        SettingsItemWithSwitch(
+                            icon = Icons.Default.BlurOn,
+                            title = stringResource(R.string.steam_m3e_blur_background_title),
+                            subtitle = stringResource(R.string.steam_m3e_blur_background_desc),
+                            checked = m3eBlurEnabled,
+                            onCheckedChange = onM3eBlurEnabledChange
                         )
                     }
                 }
@@ -191,7 +227,10 @@ private fun SteamDesignStyleOption(
 
 /** A miniature chat list under the navigation of the selected style; glass refracts it live. */
 @Composable
-private fun SteamDesignStylePreview(style: SteamDockStyle) {
+private fun SteamDesignStylePreview(
+    style: SteamDockStyle,
+    m3eFloatingDock: Boolean = false
+) {
     val scheme = MaterialTheme.colorScheme
     val label = stringResource(R.string.steam_design_style_preview)
     Column(Modifier.padding(horizontal = 16.dp)) {
@@ -247,15 +286,49 @@ private fun SteamDesignStylePreview(style: SteamDockStyle) {
                             .steamGlassSurface(CircleShape, fallback = scheme.surfaceContainerHighest)
                             .padding(horizontal = 8.dp, vertical = 6.dp)
                     )
-                    SteamDockStyle.FIXED -> PreviewDock(
-                        icons = icons,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .background(scheme.surfaceContainer)
-                            .padding(vertical = 10.dp),
-                        spread = true
-                    )
+                    SteamDockStyle.FIXED -> {
+                        val useBlur = steamGlassAvailable()
+                        if (m3eFloatingDock) {
+                            PreviewDock(
+                                icons = icons,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 12.dp)
+                                    .then(
+                                        if (useBlur) {
+                                            Modifier.steamGlassSurface(
+                                                CircleShape,
+                                                fallback = scheme.surfaceContainerHigh,
+                                                role = SteamGlassRole.TOOLBAR
+                                            )
+                                        } else {
+                                            Modifier.clip(CircleShape).background(scheme.surfaceContainerHigh)
+                                        }
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        } else {
+                            PreviewDock(
+                                icons = icons,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .then(
+                                        if (useBlur) {
+                                            Modifier.steamGlassSurface(
+                                                androidx.compose.ui.graphics.RectangleShape,
+                                                fallback = scheme.surfaceContainer,
+                                                role = SteamGlassRole.TOOLBAR
+                                            )
+                                        } else {
+                                            Modifier.background(scheme.surfaceContainer)
+                                        }
+                                    )
+                                    .padding(vertical = 10.dp),
+                                spread = true
+                            )
+                        }
+                    }
                 }
             }
         )

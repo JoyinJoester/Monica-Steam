@@ -27,7 +27,10 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -85,6 +88,8 @@ internal fun SteamProfileViewerOverview(
     onOpenGroups: () -> Unit,
     onOpenPerfectGames: () -> Unit,
     onOpenGame: (SteamGame) -> Unit,
+    showNavigationBack: Boolean = true,
+    onOpenSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val dockClearance = LocalSteamDockContentClearance.current
@@ -113,7 +118,9 @@ internal fun SteamProfileViewerOverview(
                 animatedBackgroundEnabled = animatedBackgroundEnabled,
                 allowBackgroundMotion = allowBackgroundMotion,
                 onRefresh = onRefresh,
-                onNavigateBack = onNavigateBack
+                onNavigateBack = onNavigateBack,
+                showNavigationBack = showNavigationBack,
+                onOpenSettings = onOpenSettings
             )
         }
         if (state.snapshotFromCache && snapshot != null) {
@@ -250,7 +257,9 @@ private fun SteamProfileViewerHero(
     animatedBackgroundEnabled: Boolean,
     allowBackgroundMotion: Boolean,
     onRefresh: () -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    showNavigationBack: Boolean = true,
+    onOpenSettings: (() -> Unit)? = null
 ) {
     val summary = snapshot?.target
     val displayName = summary?.displayName ?: target.fallbackName.ifBlank { target.steamId }
@@ -283,23 +292,48 @@ private fun SteamProfileViewerHero(
                     )
                 )
         )
-        Surface(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .statusBarsPadding()
-                .padding(start = 8.dp, top = 8.dp)
-                .size(48.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
-        ) {
-            IconButton(onClick = onNavigateBack) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.back)
-                )
+        if (showNavigationBack) {
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .statusBarsPadding()
+                    .padding(start = 8.dp, top = 8.dp)
+                    .size(48.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
+            ) {
+                IconButton(onClick = onNavigateBack) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.back)
+                    )
+                }
             }
         }
-        SteamRefreshIconButton(loading, onRefresh, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(8.dp))
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (onOpenSettings != null) {
+                Surface(
+                    modifier = Modifier.size(48.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
+                ) {
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            Icons.Default.Settings,
+                            contentDescription = stringResource(R.string.settings_title)
+                        )
+                    }
+                }
+            }
+            SteamRefreshIconButton(loading, onRefresh)
+        }
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -387,6 +421,7 @@ private fun SteamProfileInformationCard(
     modifier: Modifier = Modifier
 ) {
     val summary = snapshot.target
+    val currencyRegionCode = snapshot.currencyRegionCode
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -402,11 +437,19 @@ private fun SteamProfileInformationCard(
                 fontWeight = FontWeight.SemiBold
             )
             SteamIdentityInfoCard(steamId64 = summary.steamId, embedded = true)
+            val displayLocale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
             if (summary.countryCode.isNotBlank()) {
                 SteamProfileInformationRow(
                     icon = Icons.Default.Public,
                     label = stringResource(R.string.steam_friend_location),
-                    value = summary.countryCode
+                    value = formatCountryDisplay(summary.countryCode, displayLocale)
+                )
+            }
+            if (currencyRegionCode.isNotBlank()) {
+                SteamProfileInformationRow(
+                    icon = Icons.Default.AccountBalanceWallet,
+                    label = stringResource(R.string.steam_profile_currency_region),
+                    value = formatCurrencyRegionDisplay(currencyRegionCode, displayLocale)
                 )
             }
             if (summary.timeCreated > 0L) {
@@ -672,3 +715,20 @@ internal fun formatSteamProfilePlaytime(minutes: Long): String {
 
 internal fun formatSteamProfileDate(timestampSeconds: Long): String =
     DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(timestampSeconds * 1_000L))
+
+private fun formatCountryDisplay(
+    countryCode: String,
+    displayLocale: Locale = Locale.getDefault()
+): String {
+    val code = countryCode.trim().uppercase(Locale.US)
+    if (code.length != 2) return countryCode
+    val name = Locale("", code).getDisplayCountry(displayLocale).trim()
+    return if (name.isNotBlank() && !name.equals(code, ignoreCase = true)) "$name ($code)" else code
+}
+
+// Display the verified Steam account region only; never derive national currency via
+// java.util.Currency(country) because Steam uses USD or another billing currency in regions like TR/AR.
+private fun formatCurrencyRegionDisplay(
+    countryCode: String,
+    displayLocale: Locale = Locale.getDefault()
+): String = formatCountryDisplay(countryCode, displayLocale)

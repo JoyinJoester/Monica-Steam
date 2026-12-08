@@ -11,6 +11,24 @@ import takagi.ru.monica.steam.community.domain.SteamCommunityBadge
 
 class SteamCommunityParserTest {
     @Test
+    fun emptyBadgeSlotOverridesPromotionalLevelAndChineseEarnedBadgeIsComplete() {
+        val badges = SteamCommunityParser.badgeDetails("""
+            <div class="badge_row is_link" id="badge_gamebadge_10_0_0">
+              <a class="badge_row_overlay" href="/profiles/76561198000000001/gamecards/10/"></a>
+              <div class="badge_empty_circle"></div>
+              <div class="badge_info_description">Level 1, 100 XP</div>
+            </div>
+            <div class="badge_row is_link" id="badge_gamebadge_20_0_0">
+              <a class="badge_row_overlay" href="/profiles/76561198000000001/gamecards/20/"></a>
+              <div class="badge_info_description">2 级, 200 经验值</div>
+            </div>
+        """, "76561198000000001")
+        assertEquals(2, badges.size)
+        assertFalse(badges.first { it.appId == 10 }.isUnlocked)
+        assertTrue(badges.first { it.appId == 20 }.isUnlocked)
+    }
+
+    @Test
     fun parsesProfileLevelBadgesAndRecentGames() {
         val profile = SteamCommunityParser.profile(jsonObject("""
             {"response":{"players":[{

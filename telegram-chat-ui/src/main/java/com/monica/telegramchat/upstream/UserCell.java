@@ -55,6 +55,11 @@ public final class UserCell extends FrameLayout {
         setContentDescription(name + ", " + status);
     }
     public void setAvatar(android.graphics.Bitmap bitmap) { avatarImageView.setBitmap(bitmap); }
+    public void setAvatarRoundRadius(int radiusPx) { avatarImageView.setRoundRadius(radiusPx); }
+    public void setOnAvatarClickListener(OnClickListener listener) {
+        avatarImageView.setOnClickListener(listener);
+        avatarImageView.setClickable(listener != null);
+    }
     public void setTextScale(float scale) {
         if (!Float.isFinite(scale) || scale <= 0f) scale = 1f;
         if (textScale == scale) return;

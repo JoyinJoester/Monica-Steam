@@ -107,7 +107,12 @@ internal class SteamProfileViewerService(
                     badgeCount = communityCounts?.badgeCount
                         ?: profileBadges.takeIf { it.isNotEmpty() }
                             ?.count { it.isUnlocked },
-                    badges = profileBadges
+                    badges = profileBadges,
+                    currencyRegionCode = if (isSelf) {
+                        runCatching {
+                            remote.fetchCurrencyRegion(viewer)
+                        }.getOrNull().orEmpty()
+                    } else ""
                 ).withKnownSelfGames(knownSelfGames)
             SteamProfileViewerResult.Success(snapshot)
         }.getOrElse { error -> failure(error, targetIsOtherUser = false) }

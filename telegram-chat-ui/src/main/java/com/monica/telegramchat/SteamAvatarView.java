@@ -11,16 +11,16 @@ public final class SteamAvatarView extends View {
     private String initials = "";
     private int color;
     private int textColor;
-    private float radius;
+    private float radius = -1f;
     public SteamAvatarView(Context context) { super(context); setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); }
-    public void setRoundRadius(int radius) { this.radius=radius; }
+    public void setRoundRadius(int radius) { if (this.radius != radius) { this.radius = radius; invalidate(); } }
     public void setBitmap(Bitmap bitmap) { this.bitmap=bitmap; invalidate(); }
     public void setInitials(String name, int color, int textColor) {
         String next = name.isEmpty() ? "" : name.substring(0, name.offsetByCodePoints(0, 1));
         initials=next; this.color=color; this.textColor=textColor; invalidate();
     }
     @Override protected void onDraw(Canvas canvas) {
-        rect.set(0,0,getWidth(),getHeight()); float r=radius > 0 ? radius : getWidth()/2f;
+        rect.set(0,0,getWidth(),getHeight()); float r=radius >= 0 ? radius : getWidth()/2f;
         paint.setColor(color); paint.setShader(null); canvas.drawRoundRect(rect,r,r,paint);
         if (bitmap != null && !bitmap.isRecycled()) {
             BitmapShader shader=new BitmapShader(bitmap,Shader.TileMode.CLAMP,Shader.TileMode.CLAMP);

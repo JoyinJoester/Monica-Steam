@@ -54,7 +54,10 @@ internal fun Modifier.steamDockProgressiveBlur(
     blurRadius: Float,
     height: Float
 ): Modifier = composed {
-    if (!enabled || height <= 0f) return@composed this
+    val style = takagi.ru.monica.steam.navigation.liquidglass.ui.LocalSteamDesignStyle.current
+    val m3eBlur = takagi.ru.monica.steam.navigation.LocalSteamM3eBlurEnabled.current
+    val effectiveEnabled = enabled && (style == takagi.ru.monica.steam.navigation.SteamDockStyle.LIQUID_GLASS || m3eBlur)
+    if (!effectiveEnabled || height <= 0f) return@composed this
 
     // Keep the visual effect enabled in power-save mode. The previous guard
     // made the Dock abruptly lose its glass background on devices that only

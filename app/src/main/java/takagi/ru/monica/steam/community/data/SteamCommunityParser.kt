@@ -43,14 +43,17 @@ internal object SteamCommunityParser {
             badges = root.array("badges").mapNotNull { element ->
                 val raw = element as? JsonObject ?: return@mapNotNull null
                 val id = raw.int("badgeid").takeIf { it > 0 } ?: return@mapNotNull null
+                val level = raw.int("level")
+                val completionTime = raw.long("completion_time")
                 SteamCommunityBadge(
                     badgeId = id,
-                    level = raw.int("level"),
+                    level = level,
                     xp = raw.int("xp"),
-                    completionTime = raw.long("completion_time"),
+                    completionTime = completionTime,
                     scarcity = raw.int("scarcity"),
                     appId = raw.int("appid"),
-                    borderColor = raw.int("border_color")
+                    borderColor = raw.int("border_color"),
+                    isUnlocked = level > 0 || completionTime > 0L
                 )
             },
             playerXp = root.intOrNull("player_xp"),
@@ -97,7 +100,7 @@ internal object SteamCommunityParser {
                 iconUrl = detail.iconUrl.ifBlank { badge.iconUrl },
                 detailUrl = detail.detailUrl.ifBlank { badge.detailUrl },
                 unlockedAt = detail.unlockedAt.ifBlank { badge.unlockedAt },
-                isUnlocked = badge.isUnlocked || detail.isUnlocked
+                isUnlocked = if (badge.level > 0 || badge.completionTime > 0L) true else detail.isUnlocked
             )
         }
         val knownKeys = badges.mapTo(hashSetOf(), ::badgeMergeKey)
@@ -145,11 +148,15 @@ internal object SteamCommunityParser {
             .takeIf(::isSafeCommunityUrl)
             .orEmpty()
         val infoText = row.selectFirst(".badge_info_description")?.text().orEmpty()
-        val level = BADGE_LEVEL.find(infoText)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+        val hasEmptyBadgeSlot = row.selectFirst(".badge_empty_circle, .badge_empty_name") != null
+        val level = BADGE_LEVEL.find(infoText)?.groupValues?.getOrNull(1)?.toIntOrNull()
+            ?: BADGE_LEVEL_ZH.find(infoText)?.groupValues?.getOrNull(1)?.toIntOrNull()
+            ?: 0
         val unlockedAt = row.selectFirst(".badge_info_unlocked")?.text().orEmpty().trim()
+        val unlocked = !hasEmptyBadgeSlot && (unlockedAt.isNotBlank() || level > 0)
         return SteamCommunityBadge(
             badgeId = key.badgeId,
-            level = level,
+            level = if (hasEmptyBadgeSlot) 0 else level,
             xp = BADGE_XP.find(infoText)?.groupValues?.getOrNull(1)
                 ?.replace(",", "")
                 ?.replace(" ", "")
@@ -164,7 +171,7 @@ internal object SteamCommunityParser {
             iconUrl = icon,
             detailUrl = detailUrl,
             unlockedAt = unlockedAt,
-            isUnlocked = unlockedAt.isNotBlank() || level > 0
+            isUnlocked = unlocked
         )
     }
 
@@ -217,6 +224,7 @@ internal object SteamCommunityParser {
     private val GENERIC_BADGE_HREF = Regex("/badges/(\\d+)/?", RegexOption.IGNORE_CASE)
     private val GAME_BADGE_HREF = Regex("/gamecards/(\\d+)/?", RegexOption.IGNORE_CASE)
     private val BADGE_LEVEL = Regex("(?i)\\blevel\\s+([0-9]+)")
+    private val BADGE_LEVEL_ZH = Regex("([0-9]+)\\s*级")
     private val BADGE_XP = Regex("(?i)([0-9][0-9, ]*)\\s*(?:XP|经验值?)")
     private val BADGE_PAGE_NUMBER = Regex("[?&]p=(\\d+)", RegexOption.IGNORE_CASE)
 

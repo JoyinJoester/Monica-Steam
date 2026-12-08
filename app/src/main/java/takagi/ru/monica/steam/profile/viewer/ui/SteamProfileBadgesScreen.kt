@@ -105,10 +105,13 @@ internal fun SteamProfileBadgesScreen(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
+                val unlockedCount = remember(snapshot.badges) { snapshot.badges.count(SteamCommunityBadge::isUnlocked) }
+                val lockedCount = remember(snapshot.badges) { snapshot.badges.count { !it.isUnlocked } }
                 Text(
                     text = stringResource(
-                        R.string.steam_profile_badges_title_count,
-                        visibleBadges.size
+                        R.string.steam_profile_badges_status_summary,
+                        unlockedCount,
+                        lockedCount
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

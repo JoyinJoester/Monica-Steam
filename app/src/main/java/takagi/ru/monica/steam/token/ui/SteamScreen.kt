@@ -4,6 +4,8 @@ import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLinearProgress
 import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLoadingIndicator
 import takagi.ru.monica.steam.foundation.ui.SteamExpressiveShapeBadge
 import takagi.ru.monica.steam.foundation.ui.SteamRefreshActionIcon
+import takagi.ru.monica.steam.foundation.ui.SteamTokenPageSettingsSheet
+import takagi.ru.monica.steam.foundation.ui.rememberSteamPageSettingsStore
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
@@ -74,7 +76,9 @@ import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Storefront
@@ -381,6 +385,14 @@ fun SteamScreen(
     onNotificationsEntryConsumed: () -> Unit = {},
     openAddAccountOnEntry: Boolean = false,
     onAddAccountEntryConsumed: () -> Unit = {},
+    initialSectionName: String = "CODE",
+    requestedSectionName: String? = null,
+    onRequestedSectionConsumed: () -> Unit = {},
+    entryNonce: Int = 0,
+    showNavigationBack: Boolean = false,
+    onNavigateBack: () -> Unit = {},
+    showDirectSettingsAction: Boolean = false,
+    onOpenMe: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     pendingSteamQrResult: String? = null,
     pendingSteamQrAccountId: Long? = null,
@@ -419,10 +431,24 @@ fun SteamScreen(
     val mdbxDatabasesLoaded = mdbxDatabasesState != null
     val settingsManager = remember { SettingsManager(context.applicationContext) }
     val appSettings by settingsManager.settingsFlow.collectAsStateWithLifecycle(initialValue = AppSettings())
+    val pageSettingsStore = rememberSteamPageSettingsStore()
+    val tokenPageSettings by pageSettingsStore.token.collectAsState()
+    val effectiveTokenAppSettings = remember(appSettings, tokenPageSettings) {
+        appSettings.copy(
+            steamGuardCodeGroupingEnabled = tokenPageSettings.effectiveCodeGrouping(
+                appSettings.steamGuardCodeGroupingEnabled
+            )
+        )
+    }
+    var showTokenPageSettings by remember { mutableStateOf(false) }
     var contactsRefreshing by remember { mutableStateOf(false) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val chatUiState by chatViewModel.uiState.collectAsStateWithLifecycle()
-    var selectedSection by rememberSaveable { mutableStateOf(SteamSection.CODE) }
+    var selectedSection by rememberSaveable(initialSectionName) {
+        mutableStateOf(
+            SteamSection.entries.firstOrNull { it.name == initialSectionName } ?: SteamSection.CODE
+        )
+    }
     val storedSelectedAccount = uiState.accounts.firstOrNull { it.id == uiState.selectedAccountId }
     val tokenAccounts = remember(uiState.accounts) {
         uiState.accounts.filter { it.hasAuthenticatorCode }
@@ -496,6 +522,47 @@ fun SteamScreen(
     var steamAccountRebindAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
     val steamAccountRebindAccount = uiState.accounts.firstOrNull { it.id == steamAccountRebindAccountId }
     var selectedTokenAccountIds by rememberSaveable { mutableStateOf<List<Long>>(emptyList()) }
+    val dedicatedEntrySection = remember(initialSectionName) {
+        SteamSection.entries.firstOrNull { it.name == initialSectionName }
+            ?.takeIf { it != SteamSection.CODE }
+    }
+    LaunchedEffect(requestedSectionName, pageActive) {
+        val target = requestedSectionName?.let { name ->
+            SteamSection.entries.firstOrNull { it.name == name }
+        }
+        if (target != null && pageActive) {
+            selectedSection = target
+            detailAccountId = null
+            steamSearchQuery = ""
+            isSteamSearchExpanded = false
+            selectedFriendId = null
+            addFriendOpen = false
+            selectedTokenAccountIds = emptyList()
+            viewModel.clearSelectedConfirmations()
+            when (target) {
+                SteamSection.CONFIRMATIONS -> {
+                    viewModel.refreshConfirmations()
+                    viewModel.refreshSteamNotifications()
+                }
+                SteamSection.NOTIFICATIONS -> viewModel.refreshSteamNotifications()
+                else -> Unit
+            }
+            onRequestedSectionConsumed()
+        }
+    }
+    LaunchedEffect(dedicatedEntrySection, pageActive, entryNonce) {
+        val target = dedicatedEntrySection
+        if (target != null && pageActive) {
+            selectedSection = target
+            detailAccountId = null
+            steamSearchQuery = ""
+            isSteamSearchExpanded = false
+            selectedFriendId = null
+            addFriendOpen = false
+            selectedTokenAccountIds = emptyList()
+            viewModel.clearSelectedConfirmations()
+        }
+    }
     var lastSteamQrAccountId by remember { mutableStateOf(readLastSteamQrAccountId(context)) }
     var deleteRequest by remember { mutableStateOf<SteamDeleteAccountsRequest?>(null) }
     var transferRequest by remember { mutableStateOf<SteamTransferAccountsRequest?>(null) }
@@ -673,10 +740,10 @@ fun SteamScreen(
         }
     }
 
-    LaunchedEffect(selectedAccount?.id) {
+    LaunchedEffect(selectedAccount?.id, dedicatedEntrySection) {
         selectedFriendId = null
         addFriendOpen = false
-        if (selectedAccount == null) {
+        if (selectedAccount == null && dedicatedEntrySection == null) {
             selectedSection = SteamSection.CODE
         }
     }
@@ -1395,6 +1462,8 @@ fun SteamScreen(
                 viewModel.clearBatchMarketQuotes()
             },
             onLoadQuotes = { viewModel.loadBatchMarketQuotes(batchSellStacks) },
+            onRefreshAllQuotes = { viewModel.loadBatchMarketQuotes(batchSellStacks, preserveExisting = false) },
+            onRefreshItemQuote = viewModel::refreshBatchMarketQuote,
             onSell = { entries: List<SteamBatchSellEntry>, autoConfirm: Boolean ->
                 requestProtectedMarketAction(
                     SteamProtectedMarketAction.Sell(
@@ -1800,8 +1869,14 @@ fun SteamScreen(
                             SteamSection.MARKET -> uiState.inventoryMarket.listingsLoading
                             else -> false
                         },
-                        // Matches the Dock label of this page.
-                        title = stringResource(R.string.steam_dock_token),
+                        title = if (selectedSection == SteamSection.CODE) {
+                            stringResource(R.string.steam_dock_token)
+                        } else {
+                            stringResource(selectedSection.labelRes)
+                        },
+                        showNavigationBack = showNavigationBack,
+                        onNavigateBack = onNavigateBack,
+                        onOpenDirectSettings = if (showDirectSettingsAction) onOpenStandaloneSettings else null,
                         searchQuery = steamSearchQuery,
                         onSearchQueryChange = { query ->
                             steamSearchQuery = query
@@ -1880,6 +1955,17 @@ fun SteamScreen(
                                     clearSteamSearch()
                                     onOpenBackup()
                                 },
+                                onOpenMe = onOpenMe?.let { openMe ->
+                                    {
+                                        showTopActionsMenu = false
+                                        clearSteamSearch()
+                                        openMe()
+                                    }
+                                },
+                                onOpenPageSettings = {
+                                    showTopActionsMenu = false
+                                    showTokenPageSettings = true
+                                },
                                 onOpenCommunity = {
                                     showTopActionsMenu = false
                                     clearSteamSearch()
@@ -1952,7 +2038,7 @@ fun SteamScreen(
                     if (animatedDetailAccount != null) {
                         SteamAccountDetailContent(
                             account = animatedDetailAccount,
-                            appSettings = appSettings,
+                            appSettings = effectiveTokenAppSettings,
                             pendingLogins = uiState.pendingLogins,
                             authorizedDevices = uiState.authorizedDevices,
                             pendingScannedQr = scannedQrPayload,
@@ -2026,7 +2112,7 @@ fun SteamScreen(
                             SteamSection.CODE -> SteamCodeContent(
                                 accounts = filteredSteamAccounts,
                                 selectedAccountIds = selectedTokenAccountIds,
-                                appSettings = appSettings,
+                                appSettings = effectiveTokenAppSettings,
                                 isSearchActive = isSteamSearchExpanded || steamSearchQuery.isNotBlank(),
                                 pullToSearch = pullToSearch,
                                 onToggleSelection = { account ->
@@ -2190,6 +2276,12 @@ fun SteamScreen(
                                     }
                                 },
                                 onClearSelection = { selectedInventoryStackKeys = emptyList() },
+                                onSelectAllFiltered = { stacks ->
+                                    selectedInventoryStackKeys = stacks
+                                        .filter { it.item.marketable }
+                                        .map { it.item.stackKey }
+                                        .distinct()
+                                },
                                 onOpenBatchSell = {
                                     batchSellStacks = uiState.inventoryMarket.inventoryStacks
                                         .filter { it.item.stackKey in selectedInventoryStackKeys }
@@ -2254,6 +2346,14 @@ fun SteamScreen(
         }
     }
 
+    if (showTokenPageSettings) {
+        SteamTokenPageSettingsSheet(
+            globalCodeGrouping = appSettings.steamGuardCodeGroupingEnabled,
+            onDismiss = { showTokenPageSettings = false },
+            onOpenGlobalSettings = onOpenStandaloneSettings
+        )
+    }
+
 }
 
 @Composable
@@ -2270,7 +2370,10 @@ private fun SteamRootTopBar(
     onOpenStorageSourceMenu: () -> Unit,
     storageSourceMenu: @Composable () -> Unit,
     onOpenTopActionsMenu: () -> Unit,
-    topActionsMenu: @Composable () -> Unit
+    topActionsMenu: @Composable () -> Unit,
+    showNavigationBack: Boolean = false,
+    onNavigateBack: () -> Unit = {},
+    onOpenDirectSettings: (() -> Unit)? = null
 ) {
     ExpressiveTopBar(
         modifier = Modifier.steamWindowTopPadding(),
@@ -2280,8 +2383,27 @@ private fun SteamRootTopBar(
         isSearchExpanded = isSearchExpanded,
         onSearchExpandedChange = onSearchExpandedChange,
         searchHint = searchHint,
-        collapsedTitleEndPadding = 180.dp,
+        collapsedTitleEndPadding = if (onOpenDirectSettings != null) 216.dp else 180.dp,
+        navigationIcon = if (showNavigationBack) {
+            {
+                IconButton(onClick = onNavigateBack) {
+                    Icon(
+                        imageVector = Icons.Default.ArrowBack,
+                        contentDescription = stringResource(R.string.back)
+                    )
+                }
+            }
+        } else null,
         actions = {
+            if (onOpenDirectSettings != null) {
+                IconButton(onClick = onOpenDirectSettings) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = stringResource(R.string.settings_title),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             Box {
                 IconButton(onClick = onOpenStorageSourceMenu) {
                     Icon(
@@ -2304,7 +2426,9 @@ private fun SteamRootTopBar(
                     BadgedBox(
                         badge = {
                             if (pendingActionCount > 0) {
-                                Badge {
+                                Badge(
+                                    modifier = Modifier.offset(x = (-3).dp, y = 3.dp)
+                                ) {
                                     Text(badgeCountText(pendingActionCount))
                                 }
                             }
@@ -2398,17 +2522,31 @@ private fun SteamTopActionsMenu(
     onRefreshCurrent: () -> Unit,
     onAddAccount: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenMe: (() -> Unit)? = null,
+    onOpenPageSettings: () -> Unit = {},
     onOpenCommunity: () -> Unit,
     showStandaloneSettingsEntry: Boolean,
     onOpenStandaloneSettings: () -> Unit
 ) {
+    // Keep the Token overflow focused on Guard core flows; Inventory/Market/Trade/Community live in the Me hub
+    // unless the user is currently viewing one of those sections.
+    val visibleSections = buildList {
+        add(SteamSection.CODE)
+        add(SteamSection.CONFIRMATIONS)
+        add(SteamSection.NOTIFICATIONS)
+        if (onOpenMe == null) {
+            add(SteamSection.TRADE_OFFERS)
+            add(SteamSection.INVENTORY)
+            add(SteamSection.MARKET)
+        } else if (selectedSection in setOf(SteamSection.TRADE_OFFERS, SteamSection.INVENTORY, SteamSection.MARKET)) {
+            add(selectedSection)
+        }
+    }
     MonicaTopActionsDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest
     ) {
-        SteamSection.entries
-            .filterNot { it == SteamSection.FRIENDS || it == SteamSection.CHAT }
-            .forEach { section ->
+        visibleSections.forEach { section ->
             DropdownMenuItem(
                 text = {
                     Row(
@@ -2453,11 +2591,19 @@ private fun SteamTopActionsMenu(
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
         )
 
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.steam_community_title)) },
-            leadingIcon = { Icon(Icons.Default.Groups, contentDescription = null) },
-            onClick = onOpenCommunity
-        )
+        if (onOpenMe != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.steam_me_title)) },
+                leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                onClick = onOpenMe
+            )
+        } else {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.steam_community_title)) },
+                leadingIcon = { Icon(Icons.Default.Groups, contentDescription = null) },
+                onClick = onOpenCommunity
+            )
+        }
 
         if (selectedSection.supportsRefresh) {
             DropdownMenuItem(
@@ -2474,10 +2620,18 @@ private fun SteamTopActionsMenu(
         )
 
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.steam_backup_title)) },
-            leadingIcon = { Icon(Icons.Default.Backup, contentDescription = null) },
-            onClick = onOpenBackup
+            text = { Text(stringResource(R.string.steam_page_settings_title)) },
+            leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null) },
+            onClick = onOpenPageSettings
         )
+
+        if (onOpenMe == null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.steam_backup_title)) },
+                leadingIcon = { Icon(Icons.Default.Backup, contentDescription = null) },
+                onClick = onOpenBackup
+            )
+        }
 
         if (showStandaloneSettingsEntry) {
             DropdownMenuItem(

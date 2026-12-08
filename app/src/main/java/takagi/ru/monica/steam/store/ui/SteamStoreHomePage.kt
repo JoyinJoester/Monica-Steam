@@ -80,6 +80,7 @@ internal data class SteamStoreHomeActions(
     val workshopImport: () -> Unit,
     val notifications: () -> Unit,
     val settings: () -> Unit,
+    val pageSettings: () -> Unit = {},
     val wallpapers: () -> Unit = {},
     val unlockFamilyView: (() -> Unit)? = null,
     val back: (() -> Unit)? = null
@@ -153,7 +154,11 @@ internal fun SteamStoreHomePage(
                     StoreHomeCategories(state.browseFilter, searching, Modifier.weight(1f)) { focus.clearFocus(); actions.filter(it) }
                     IconButton(onClick = { focus.clearFocus(); actions.advancedFilters() }, modifier = Modifier.testTag("store_home_filters")) {
                         BadgedBox(badge = {
-                            if (state.storeFilters.activeCount > 0) Badge { Text(state.storeFilters.activeCount.toString()) }
+                            if (state.storeFilters.activeCount > 0) {
+                                Badge(modifier = Modifier.offset(x = (-3).dp, y = 3.dp)) {
+                                    Text(state.storeFilters.activeCount.toString())
+                                }
+                            }
                         }) { Icon(Icons.Default.Tune, stringResource(R.string.steam_store_advanced_filters)) }
                     }
                 }

@@ -110,12 +110,11 @@ internal fun SteamSpacePlayingHeader(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Box(Modifier.height(78.dp), contentAlignment = Alignment.TopCenter) {
+                                val avatarShape = LocalSteamAvatarShape.current
                                 Box(Modifier.testTag("steam-space-playing-avatar-${friend.steamId}")
-                                    .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                                    .border(2.dp, MaterialTheme.colorScheme.primary, avatarShape)
                                     .padding((5f - 3f * progress).dp)) {
-                                    CompositionLocalProvider(LocalSteamAvatarShape provides CircleShape) {
-                                        FriendAvatar(friend, size = avatarSize, showStatus = false)
-                                    }
+                                    FriendAvatar(friend, size = avatarSize, showStatus = false)
                                 }
                             }
                             Column(textModifier.requiredWidth(88.dp), horizontalAlignment = Alignment.CenterHorizontally) {

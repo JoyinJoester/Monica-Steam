@@ -17,7 +17,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import takagi.ru.monica.ui.LocalReduceAnimations
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -99,7 +104,6 @@ import takagi.ru.monica.steam.workshop.SteamWorkshopEntry
 import takagi.ru.monica.steam.workshop.SteamWorkshopScreen
 import takagi.ru.monica.steam.library.steamAchievementImageUrls
 import takagi.ru.monica.R
-import takagi.ru.monica.ui.LocalReduceAnimations
 import takagi.ru.monica.data.AppSettings
 import takagi.ru.monica.steam.data.SteamAccount
 import takagi.ru.monica.steam.library.SteamAchievement
@@ -329,7 +333,38 @@ fun SteamLibraryScreen(
                 }
             }
         ) { padding ->
-            when (destination) {
+            val reduceMotion = LocalReduceAnimations.current
+            val motionScheme = MaterialTheme.motionScheme
+            AnimatedContent(
+                targetState = destination,
+                transitionSpec = {
+                    val accountScale = (initialState == SteamLibraryDestination.Overview && targetState == SteamLibraryDestination.Account) ||
+                        (initialState == SteamLibraryDestination.Account && targetState == SteamLibraryDestination.Overview)
+                    if (reduceMotion || !accountScale) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else if (targetState == SteamLibraryDestination.Account) {
+                        (scaleIn(
+                            initialScale = 0.90f,
+                            animationSpec = motionScheme.defaultSpatialSpec()
+                        ) + fadeIn(motionScheme.fastEffectsSpec())) togetherWith
+                            (scaleOut(
+                                targetScale = 1.04f,
+                                animationSpec = motionScheme.fastSpatialSpec()
+                            ) + fadeOut(motionScheme.fastEffectsSpec()))
+                    } else {
+                        (scaleIn(
+                            initialScale = 1.04f,
+                            animationSpec = motionScheme.defaultSpatialSpec()
+                        ) + fadeIn(motionScheme.fastEffectsSpec())) togetherWith
+                            (scaleOut(
+                                targetScale = 0.90f,
+                                animationSpec = motionScheme.fastSpatialSpec()
+                            ) + fadeOut(motionScheme.fastEffectsSpec()))
+                    }
+                },
+                label = "steam_library_destination_transition"
+            ) { currentDestination ->
+            when (currentDestination) {
                 SteamLibraryDestination.Collections -> collectionPageState.SaveableStateProvider(collectionScope) {
                     SteamCollectionsScreen(state.collections, state.snapshot?.games.orEmpty(), state.collectionSelection,
                         onSelect = viewModel::selectCollection, onRefresh = viewModel::refreshCollections,
@@ -337,7 +372,7 @@ fun SteamLibraryScreen(
                         onOpenGame = { viewModel.openGame(it, loadDetails = false) }, modifier = Modifier.fillMaxSize().padding(padding))
                 }
                 is SteamLibraryDestination.Workshop -> SteamWorkshopScreen(
-                    appId = destination.appId,
+                    appId = currentDestination.appId,
                     gameName = selectedGame?.name.orEmpty(),
                     account = selectedAccount,
                     source = state.storageSource,
@@ -346,7 +381,7 @@ fun SteamLibraryScreen(
                 )
                 is SteamLibraryDestination.Game -> {
                     val game = selectedGame
-                        ?: state.snapshot?.games?.firstOrNull { it.appId == destination.appId }
+                        ?: state.snapshot?.games?.firstOrNull { it.appId == currentDestination.appId }
                     if (game != null) {
                         takagi.ru.monica.steam.store.ui.SteamStoreScreen(
                             initialAppId = game.appId,
@@ -370,7 +405,7 @@ fun SteamLibraryScreen(
                     val account = selectedAccount
                     val page = steamGameDataPage(
                         steamId = account?.steamId,
-                        appId = destination.appId
+                        appId = currentDestination.appId
                     )
                     if (account != null && page != null) {
                         SteamGameDataWebScreen(
@@ -383,7 +418,7 @@ fun SteamLibraryScreen(
                                 .padding(padding)
                         )
                     } else {
-                        LaunchedEffect(destination.appId, account?.steamId) {
+                        LaunchedEffect(currentDestination.appId, account?.steamId) {
                             gameDataAppId = null
                         }
                     }
@@ -391,10 +426,10 @@ fun SteamLibraryScreen(
                 is SteamLibraryDestination.Screenshots -> {
                     val account = selectedAccount
                     val game = selectedGame
-                        ?: state.snapshot?.games?.firstOrNull { it.appId == destination.appId }
+                        ?: state.snapshot?.games?.firstOrNull { it.appId == currentDestination.appId }
                     val page = steamGameScreenshotsPage(
                         steamId = account?.steamId,
-                        appId = destination.appId
+                        appId = currentDestination.appId
                     )
                     if (account != null && page != null && game != null) {
                         SteamGameScreenshotsScreen(
@@ -407,7 +442,7 @@ fun SteamLibraryScreen(
                                 .padding(padding)
                         )
                     } else {
-                        LaunchedEffect(destination.appId, account?.steamId) {
+                        LaunchedEffect(currentDestination.appId, account?.steamId) {
                             screenshotsAppId = null
                         }
                     }
@@ -442,7 +477,7 @@ fun SteamLibraryScreen(
                         SteamProfileViewerScreen(
                             viewerAccount = account,
                             target = SteamProfileViewerTarget(
-                                steamId = destination.steamId,
+                                steamId = currentDestination.steamId,
                                 fallbackName = account.displayName.ifBlank { account.accountName }
                             ),
                             onNavigateBack = { showSteamProfile = false },
@@ -470,6 +505,7 @@ fun SteamLibraryScreen(
                         modifier = Modifier.fillMaxSize()
                     )
                 }
+            }
             }
         }
     }
@@ -1161,18 +1197,29 @@ private fun SteamAccountDetailMetric(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            val metricSize = when {
+                value.length > 12 -> 17.sp
+                value.length > 9 -> 20.sp
+                value.length > 6 -> 24.sp
+                else -> 30.sp
+            }
+            val metricLine = when {
+                value.length > 12 -> 21.sp
+                value.length > 9 -> 24.sp
+                value.length > 6 -> 28.sp
+                else -> 34.sp
+            }
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontFamily = GoogleSansFlexFontFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = if (value.length > 8) 22.sp else 30.sp,
-                    lineHeight = if (value.length > 8) 26.sp else 34.sp,
+                    fontSize = metricSize,
+                    lineHeight = metricLine,
                     letterSpacing = 0.sp,
                     fontFeatureSettings = "tnum"
                 ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                softWrap = true
             )
             Text(
                 text = label,
@@ -1181,8 +1228,7 @@ private fun SteamAccountDetailMetric(
                     letterSpacing = 0.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                softWrap = true
             )
         }
     }
@@ -1236,9 +1282,7 @@ private fun SteamAccountValueCard(
                     letterSpacing = 0.sp,
                     fontFeatureSettings = "tnum"
                 ),
-                maxLines = 2,
-                softWrap = true,
-                overflow = TextOverflow.Clip
+                softWrap = true
             )
         }
     }
@@ -1309,19 +1353,24 @@ private fun SteamFramedAvatar(
 
 @Composable
 private fun HeroMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    val valueSize = when {
+        value.length > 12 -> 12.sp
+        value.length > 9 -> 13.sp
+        else -> 15.sp
+    }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             text = value,
             style = MaterialTheme.typography.titleSmall.copy(
                 fontFamily = GoogleSansFlexFontFamily,
                 fontWeight = FontWeight.Bold,
+                fontSize = valueSize,
+                lineHeight = (valueSize.value + 3f).sp,
                 letterSpacing = 0.sp,
                 fontFeatureSettings = "tnum"
             ),
             color = Color.White,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis
+            softWrap = true
         )
         Text(
             text = label,
@@ -1330,8 +1379,7 @@ private fun HeroMetric(label: String, value: String, modifier: Modifier = Modifi
                 letterSpacing = 0.sp
             ),
             color = Color.White.copy(alpha = 0.82f),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+            softWrap = true
         )
     }
 }

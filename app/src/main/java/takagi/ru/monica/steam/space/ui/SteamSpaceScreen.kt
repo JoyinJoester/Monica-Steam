@@ -68,6 +68,8 @@ import java.time.format.FormatStyle
 import java.util.Date
 import kotlinx.coroutines.delay
 import takagi.ru.monica.R
+import takagi.ru.monica.steam.foundation.translation.SteamTranslateToggleButton
+import takagi.ru.monica.steam.foundation.translation.rememberSteamTranslateText
 import takagi.ru.monica.steam.foundation.ui.LocalSteamAvatarShape
 import takagi.ru.monica.steam.foundation.ui.SteamCardPreviewHost
 import takagi.ru.monica.steam.foundation.ui.rememberSteamCardPreviewAction
@@ -103,12 +105,19 @@ internal fun SteamSpaceScreen(
     contentSettingsSaving: Boolean = false,
     contentSettingsFailed: Boolean = false,
     onRetryContentSettings: () -> Unit = {},
-    onPublish: (() -> Unit)? = null
+    onPublish: (() -> Unit)? = null,
+    newsOnly: Boolean = false,
+    showBack: Boolean = true,
+    interceptRootBack: Boolean = showBack,
+    onOpenSettings: (() -> Unit)? = null
 ) {
     var selectedFriendId by remember(state.accountId, state.accountSteamId) { mutableStateOf<String?>(null) }
     var friendRequiresPlaying by remember(state.accountId, state.accountSteamId) { mutableStateOf(true) }
     var showContentSettings by remember(state.accountId, state.accountSteamId) { mutableStateOf(false) }
-    val visibleItems = remember(state.items, hiddenKinds) { state.items.filter { it.kind !in hiddenKinds } }
+    val visibleItems = remember(state.items, hiddenKinds, newsOnly) {
+        if (newsOnly) state.items.filter { it.kind == SteamSpaceEventKind.ANNOUNCEMENT }
+        else state.items.filter { it.kind !in hiddenKinds }
+    }
     val zone = ZoneId.systemDefault()
     val locale = LocalConfiguration.current.locales[0]
     val dates = remember(visibleItems, zone) {
@@ -154,7 +163,7 @@ internal fun SteamSpaceScreen(
             .collect { if (it) pendingIds = emptySet() }
     }
     val headerScroll = rememberSteamSpaceHeaderScrollBehavior(feedState, enabled = playing.isNotEmpty())
-    BackHandler {
+    BackHandler(enabled = interceptRootBack || showContentSettings || selectedFriend != null) {
         when {
             showContentSettings -> showContentSettings = false
             selectedFriend != null -> selectedFriendId = null
@@ -169,13 +178,19 @@ internal fun SteamSpaceScreen(
                 Column {
                     SteamSpaceTopBar(
                         filtered = hiddenKinds.isNotEmpty(), busy = state.loading || state.refreshing,
-                        onBack = onBack, onFilters = { showContentSettings = true }, onRefresh = onRefresh
+                        onBack = onBack, onFilters = { showContentSettings = true }, onRefresh = onRefresh,
+                        title = if (newsOnly) stringResource(R.string.steam_news_title) else null,
+                        showBack = showBack,
+                        showFilters = !newsOnly,
+                        onOpenSettings = onOpenSettings
                     )
-                    SteamSpacePlayingHeader(
-                        friends = playing, loading = friendsState.loading, refreshing = friendsState.refreshing,
-                        failure = friendsState.failure != null, stale = stalePresence,
-                        onFriendClick = { friendRequiresPlaying = true; selectedFriendId = it.steamId }, behavior = headerScroll
-                    )
+                    if (!newsOnly) {
+                        SteamSpacePlayingHeader(
+                            friends = playing, loading = friendsState.loading, refreshing = friendsState.refreshing,
+                            failure = friendsState.failure != null, stale = stalePresence,
+                            onFriendClick = { friendRequiresPlaying = true; selectedFriendId = it.steamId }, behavior = headerScroll
+                        )
+                    }
                 }
             },
             overlay = { headerClearance ->
@@ -316,7 +331,7 @@ internal fun SteamSpaceScreen(
     if (selectedFriend != null) ModalBottomSheet(onDismissRequest = { selectedFriendId = null }) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 28.dp)
             .verticalScroll(androidx.compose.foundation.rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            CompositionLocalProvider(LocalSteamAvatarShape provides CircleShape) { FriendAvatar(selectedFriend, 80, false) }
+            FriendAvatar(selectedFriend, 80, false)
             Spacer(Modifier.height(16.dp))
             Text(selectedFriend.displayName, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             if (stalePresence) Caption(stringResource(R.string.steam_space_last_known))
@@ -389,11 +404,9 @@ private fun SpaceEventHeader(
         ?: SteamFriend(event.actorSteamId, personaName = actor, avatarUrl = event.actorAvatarUrl)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.clip(CircleShape).then(if (friend != null)
+        Box(Modifier.clip(LocalSteamAvatarShape.current).then(if (friend != null)
             Modifier.clickable(role = Role.Button, onClick = onActor) else Modifier)) {
-            CompositionLocalProvider(LocalSteamAvatarShape provides CircleShape) {
-                FriendAvatar(shownFriend, 38, false)
-            }
+            FriendAvatar(shownFriend, 38, false)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(actor, modifier = if (friend != null) Modifier.clickable(onClick = onActor) else Modifier,
@@ -443,9 +456,11 @@ private fun SpaceEventBody(
         }
         if (!expanded && event.appIds.size > 2) SpaceMore()
     }
-    event.body?.takeIf(String::isNotBlank)?.let {
-        Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = if (expanded) Int.MAX_VALUE else 4,
-            overflow = TextOverflow.Ellipsis)
+    event.body?.takeIf(String::isNotBlank)?.let { rawBody ->
+        val translateState = rememberSteamTranslateText(rawBody)
+        Text(translateState.displayedText, style = MaterialTheme.typography.bodyMedium,
+            maxLines = if (expanded) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis)
+        SteamTranslateToggleButton(state = translateState)
     }
     val images = remember(event.media) { event.media.filterNot { it.sensitive }.map { it.url } }
     val shownMedia = event.media.take(if (expanded) 4 else 2)

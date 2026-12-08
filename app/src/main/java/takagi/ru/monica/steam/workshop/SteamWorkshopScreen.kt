@@ -321,8 +321,13 @@ internal fun SteamWorkshopScreen(
                     trailingContent = {
                         IconButton(onClick = { filters = true }) {
                             BadgedBox(badge = {
-                                if (state.query.tags.isNotEmpty()) Badge { Text(state.query.tags.size.toString()) }
-                                else if (filtersActive) Badge()
+                                if (state.query.tags.isNotEmpty()) {
+                                    Badge(modifier = Modifier.offset(x = (-3).dp, y = 3.dp)) {
+                                        Text(state.query.tags.size.toString())
+                                    }
+                                } else if (filtersActive) {
+                                    Badge(modifier = Modifier.offset(x = (-2).dp, y = 2.dp))
+                                }
                             }) { Icon(Icons.Default.Tune, stringResource(if (filtersActive) R.string.workshop_filters_active else R.string.workshop_filters)) }
                         }
                     })
@@ -414,7 +419,12 @@ internal fun SteamWorkshopScreen(
                 startBackgroundTask { }
             })
     }
-    if (filters) WorkshopFilters(state.query, state.tags, { filters = false }) {
+    if (filters) WorkshopFilters(
+        query = state.query,
+        tags = state.tags,
+        dismiss = { filters = false },
+        appId = activeAppId
+    ) {
         filters = false
         model.query(it)
     }

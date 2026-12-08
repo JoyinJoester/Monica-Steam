@@ -1,0 +1,458 @@
+[
+  {
+    "id": "B1",
+    "requirement": "横屏下打开版本、语言切换、好友码等二级页面时似乎无法滑动，部分信息不容易查看，期望能优化。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SettingsScreen.kt",
+      "SteamIdentityInfoCard.kt",
+      "SteamIdentityLandscapeIssue17Test"
+    ],
+    "planned_validation": "SteamIdentityLandscapeIssue17Test; source review of version/language/scale scrolling",
+    "runtime_result": "MuMu API35 isolated package synthetic fixture passed in final 31/31 run: SteamIdentityLandscapeIssue17Test"
+  },
+  {
+    "id": "B2",
+    "requirement": "批量出售切换价格方式后，部分物品可能没有可用价格，同时批量刷新和单独刷新价格的入口不太容易找到，期望能改善。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamBatchPricing.kt",
+      "SteamViewModel.kt",
+      "SteamBatchSellSheet.kt",
+      "SteamBatchPricingTest",
+      "SteamBatchSellIssue17Test"
+    ],
+    "planned_validation": "SteamBatchPricingTest; SteamBatchSellIssue17Test; ViewModel refresh/sale review",
+    "runtime_result": "MuMu API35 isolated package synthetic fixture passed in final 31/31 run: SteamBatchSellIssue17Test"
+  },
+  {
+    "id": "B3",
+    "requirement": "账号数据中部分数值因内容过长而显示省略号，较难查看完整数值，期望能通过调整时间格式或换行等方式改善。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamLibraryScreen.kt"
+    ],
+    "planned_validation": "SteamAccountHeroLayoutGuardTest; wrapping source review",
+    "runtime_result": "Production compilation and source review; see planned_validation for item-specific JVM coverage. No standalone full real-account device claim."
+  },
+  {
+    "id": "B4",
+    "requirement": "右上角通知按钮的红点似乎会被蒙版遮挡，期望显示能更清晰。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "ExpressiveTopBar.kt",
+      "SteamScreen.kt"
+    ],
+    "planned_validation": "ExpressiveTopBar padding and SteamScreen badge layout review",
+    "runtime_result": "Production compilation and source review; see planned_validation for item-specific JVM coverage. No standalone full real-account device claim."
+  },
+  {
+    "id": "B5",
+    "requirement": "聊天界面中的好友头像似乎被统一成了全局圆形，没有遵循设置中的其他头像形状，期望能保持一致。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamAvatarShapeProvider.kt",
+      "TelegramNativeSocial.kt",
+      "TelegramSocialUi.kt",
+      "SteamAvatarView.java",
+      "SteamAvatarShapeIssue17Test"
+    ],
+    "planned_validation": "SteamAvatarShapeIssue17Test",
+    "runtime_result": "MuMu API35 isolated package synthetic fixture passed in final 31/31 run: SteamAvatarShapeIssue17Test"
+  },
+  {
+    "id": "B6",
+    "requirement": "徽章数量处目前没有显示“完成/未完成”状态，期望能补全这一信息。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamCommunityParser.kt",
+      "SteamProfileBadgesScreen.kt",
+      "SteamCommunityParserTest"
+    ],
+    "planned_validation": "SteamCommunityParserTest; badge UI state review",
+    "runtime_result": "Production compilation and source review; see planned_validation for item-specific JVM coverage. No standalone full real-account device claim."
+  },
+  {
+    "id": "B7",
+    "requirement": "点数商店条目目前只显示 AppID，缺少对应游戏商店页的具体跳转入口，期望能补充。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamPointsRewardDetailScreen.kt",
+      "SteamPointsShopScreen.kt"
+    ],
+    "planned_validation": "SteamPointsRewardDetailScreen to onOpenGame route review",
+    "runtime_result": "Production compilation and source review; see planned_validation for item-specific JVM coverage. No standalone full real-account device claim."
+  },
+  {
+    "id": "B8",
+    "requirement": "壁纸引擎创意工坊的过滤选项里似乎尚未撤下应用程序按钮，并且部分内容未汉化，期望能完善。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "WorkshopFilters.kt",
+      "SteamWorkshopScreen.kt"
+    ],
+    "planned_validation": "WorkshopFilters hidden Application and Chinese label review",
+    "runtime_result": "Production compilation and source review; see planned_validation for item-specific JVM coverage. No standalone full real-account device claim."
+  },
+  {
+    "id": "S1",
+    "requirement": "新增类似“我的”页面，并集中放置社区、库存、市场、钱包等入口，可能会让信息架构更清晰。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamMeScreen.kt",
+      "MonicaSteamActivity.kt",
+      "SteamIssue17PagesTest"
+    ],
+    "planned_validation": "SteamIssue17PagesTest; SteamMainIssue17NavigationTest",
+    "runtime_result": "MuMu API35 isolated package synthetic fixture passed in final 31/31 run: SteamIssue17PagesTest"
+  },
+  {
+    "id": "S2",
+    "requirement": "令牌页中的部分二级入口若能迁移至“我的”页面，二次入口可适当精简，跳转层级也会更清晰。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamScreen.kt",
+      "SteamMeScreen.kt"
+    ],
+    "planned_validation": "SteamScreen to Me route and reduced menu source review",
+    "runtime_result": "Production compilation and source review; see planned_validation for item-specific JVM coverage. No standalone full real-account device claim."
+  },
+  {
+    "id": "S3",
+    "requirement": "游戏库界面除了游戏以外还有个人信息等入口，若能重新组织或移出，界面逻辑可能更合理。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamLibraryScreen.kt",
+      "SteamMeScreen.kt"
+    ],
+    "planned_validation": "SteamLibraryScreen menu and Me profile route review",
+    "runtime_result": "Production compilation and source review; see planned_validation for item-specific JVM coverage. No standalone full real-account device claim."
+  },
+  {
+    "id": "S4",
+    "requirement": "钱包余额若能增加对应的软件内页面，并纳入“我的”页面，查看会更方便。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamWalletScreen.kt",
+      "SteamWalletParser.kt",
+      "SteamWalletService.kt",
+      "SteamWalletParserTest",
+      "SteamWalletParserIssue17Test",
+      "SteamWalletServiceIssue17Test"
+    ],
+    "planned_validation": "SteamWalletParserTest; SteamWalletParserIssue17Test; SteamWalletServiceIssue17Test; SteamIssue17PagesTest; SteamWalletIssue17Test",
+    "runtime_result": "MuMu API35 isolated package synthetic fixture passed in final 31/31 run: SteamWalletIssue17Test"
+  },
+  {
+    "id": "S5",
+    "requirement": "Dock 栏的可选页面若能参考 Steam 官方 App，加入新闻、通知、确认、库、愿望单、库存、个人资料、好友动态、社区市场、社区主页，会更完整。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamDockSettings.kt",
+      "SteamDockTabPresentation.kt",
+      "MonicaSteamActivity.kt",
+      "MonicaSteamSettingsScreen.kt",
+      "SteamDockPreferencesDeviceTest",
+      "SteamMainIssue17NavigationTest"
+    ],
+    "planned_validation": "SteamDockPreferencesDeviceTest; MonicaSteamNavigationTest; SteamMainIssue17NavigationTest",
+    "runtime_result": "MuMu API35 isolated package synthetic fixture passed in final 31/31 run: SteamDockPreferencesDeviceTest"
+  },
+  {
+    "id": "S6",
+    "requirement": "加入预测性返回，或许能让返回操作更自然。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "AndroidManifest.xml",
+      "MonicaSteamActivity.kt",
+      "SteamMainIssue17NavigationTest"
+    ],
+    "planned_validation": "SteamMainIssue17NavigationTest; SteamPredictiveBackGuardTest",
+    "runtime_result": "MuMu API35 synthetic fixture passed: SteamMainIssue17NavigationTest"
+  },
+  {
+    "id": "S7",
+    "requirement": "Steam 库存的分类/高级过滤若能参考 Steam 高级过滤选项，使用起来可能更方便。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamInventoryService.kt",
+      "SteamInventoryMarketContent.kt",
+      "SteamInventoryMarketParserTest"
+    ],
+    "planned_validation": "SteamInventoryMarketParserTest; SteamInventoryIssue17Test",
+    "runtime_result": "MuMu API35 synthetic fixture passed: SteamInventoryIssue17Test"
+  },
+  {
+    "id": "S8",
+    "requirement": "选取库存时，若能支持全选当前过滤后的所有物品，操作会更省事。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamInventoryMarketContent.kt",
+      "SteamScreen.kt"
+    ],
+    "planned_validation": "SteamInventoryIssue17Test",
+    "runtime_result": "MuMu API35 synthetic fixture passed: SteamInventoryIssue17Test"
+  },
+  {
+    "id": "S9",
+    "requirement": "批量出售若能补充批量刷新和单独刷新价格按钮，并给所选库存增加折叠按钮，体验会更好。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamBatchSellSheet.kt",
+      "SteamViewModel.kt",
+      "SteamBatchSellIssue17Test"
+    ],
+    "planned_validation": "SteamBatchSellIssue17Test",
+    "runtime_result": "MuMu API35 isolated package synthetic fixture passed in final 31/31 run: SteamBatchSellIssue17Test"
+  },
+  {
+    "id": "S10",
+    "requirement": "好友界面或许可以支持点击头像进入对方账号资料页，方便查看。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamFriendCards.kt",
+      "SteamFriendsList.kt",
+      "SteamFriendsScreen.kt",
+      "TelegramNativeSocial.kt"
+    ],
+    "planned_validation": "SteamAvatarShapeIssue17Test; friend-card callbacks source review",
+    "runtime_result": "MuMu API35 isolated package synthetic fixture passed in final 31/31 run: SteamAvatarShapeIssue17Test"
+  },
+  {
+    "id": "S11",
+    "requirement": "账号资料中的地区目前由用户自行填写，若能新增“货币地区”字段，信息会更完整。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamProfileViewerRemote.kt",
+      "SteamProfileViewerService.kt",
+      "SteamProfileViewerOverview.kt",
+      "SteamProfileViewerServiceTest"
+    ],
+    "planned_validation": "SteamProfileViewerServiceTest; currency parsing and self-only lookup review",
+    "runtime_result": "Production compilation and source review; see planned_validation for item-specific JVM coverage. No standalone full real-account device claim."
+  },
+  {
+    "id": "S12",
+    "requirement": "各页面的设置若能仅作用于对应页面，避免被全局设置覆盖，逻辑会更符合预期。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamPageSettings.kt",
+      "SteamPageSettingsIssue17Test",
+      "SteamLibraryScreen.kt",
+      "SteamStoreScreen.kt",
+      "SteamScreen.kt"
+    ],
+    "planned_validation": "SteamPageSettingsIssue17Test",
+    "runtime_result": "MuMu API35 isolated package synthetic fixture passed in final 31/31 run: SteamPageSettingsIssue17Test"
+  },
+  {
+    "id": "S13",
+    "requirement": "设置中的 SteamDB 按钮目前似乎用处不大，若考虑移除，设置页会更简洁。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "MonicaSteamSettingsScreen.kt"
+    ],
+    "planned_validation": "MonicaSteamSettingsScreen removes SteamDB settings destination",
+    "runtime_result": "Production compilation and source review; see planned_validation for item-specific JVM coverage. No standalone full real-account device claim."
+  },
+  {
+    "id": "S14",
+    "requirement": "参考软件信息若能集中放入设置页面的单独入口，而不是在使用页面中展示，例如 SteamDB 游戏数据中的 SteamNova 参考说明，界面会更清爽。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "MonicaSteamSettingsScreen.kt",
+      "SteamDbScreen.kt"
+    ],
+    "planned_validation": "SteamReferencesScreen references checked against THIRD_PARTY_NOTICES; SteamDbSection attribution removed",
+    "runtime_result": "Production compilation and source review; see planned_validation for item-specific JVM coverage. No standalone full real-account device claim."
+  },
+  {
+    "id": "S15",
+    "requirement": "增加翻译功能并支持切换不同翻译服务，或许能帮助理解部分外文内容，并支持翻译游戏简介、创意工坊分类选项、库存分类选项、指南等大部分可能出现非母语的地方。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamTranslationService.kt",
+      "SteamTranslationEngine.kt",
+      "SteamTranslateUi.kt",
+      "SteamTranslationEngineTest",
+      "SteamStoreReviewList.kt",
+      "SteamGameDetailTabs.kt",
+      "WorkshopFilters.kt",
+      "SteamInventoryMarketContent.kt"
+    ],
+    "planned_validation": "SteamTranslationEngineTest; locale/provider state and cancellation source review; public provider HTTP smoke",
+    "runtime_result": "Production compilation and source review; see planned_validation for item-specific JVM coverage. No standalone full real-account device claim."
+  },
+  {
+    "id": "S16",
+    "requirement": "游戏的指南页面若能纳入软件并完成适配，信息获取会更完整。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamGuidesParser.kt",
+      "SteamGuidesService.kt",
+      "SteamGuidesScreen.kt",
+      "SteamGuidesParserTest"
+    ],
+    "planned_validation": "SteamGuidesParserTest; SteamGuidesServiceTest; SteamGuidesServiceIssue17Test; SteamGuidesIssue17Test",
+    "runtime_result": "MuMu API35 synthetic fixture passed: SteamGuidesIssue17Test"
+  },
+  {
+    "id": "S17",
+    "requirement": "游戏库中个人卡片的点击进入动画若能改为放大缩小过渡，视觉上可能更美观、更有冲击力。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamLibraryScreen.kt"
+    ],
+    "planned_validation": "SteamLibraryScreen scale transition and reduced-animation source review",
+    "runtime_result": "Production compilation and source review; see planned_validation for item-specific JVM coverage. No standalone full real-account device claim."
+  },
+  {
+    "id": "S18",
+    "requirement": "图片查看若能支持下滑退出，同时保留左上角关闭按钮，退出效率可能会更高。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamFullscreenImageViewer.kt",
+      "SteamFullscreenImagePage.kt",
+      "SteamImageViewerMotionTest"
+    ],
+    "planned_validation": "SteamImageViewerMotionTest",
+    "runtime_result": "MuMu API35 isolated package synthetic fixture passed in final 31/31 run: SteamImageViewerMotionTest"
+  },
+  {
+    "id": "S19",
+    "requirement": "m3e 的模糊背景若能增加关闭按钮，使用上会更灵活。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamGlassSurface.kt",
+      "SteamDockSettings.kt",
+      "SteamDesignStyleScreen.kt",
+      "SteamDockPreferencesDeviceTest"
+    ],
+    "planned_validation": "SteamIssue17PagesTest backdrop release; SteamDockPreferencesDeviceTest",
+    "runtime_result": "MuMu API35 isolated package synthetic fixture passed in final 31/31 run: SteamIssue17PagesTest"
+  },
+  {
+    "id": "S20",
+    "requirement": "悬浮 Dock 若能支持下放 m3e，可能会更符合使用习惯。",
+    "status": "implemented_verified_with_documented_scope",
+    "evidence": [
+      "issue17-311.md",
+      "issue17-311-results.json"
+    ],
+    "review_targets": [
+      "SteamFixedBottomBar.kt",
+      "SteamDockSettings.kt",
+      "SteamIssue17PagesTest"
+    ],
+    "planned_validation": "SteamIssue17PagesTest floating Dock and large text; SteamDockPreferencesDeviceTest",
+    "runtime_result": "MuMu API35 isolated package synthetic fixture passed in final 31/31 run: SteamIssue17PagesTest"
+  }
+]

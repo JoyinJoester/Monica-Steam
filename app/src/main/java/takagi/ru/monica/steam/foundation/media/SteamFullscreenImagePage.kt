@@ -65,7 +65,7 @@ internal fun SteamFullscreenImagePage(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(Color.Transparent)
             .padding(horizontal = 8.dp, vertical = 84.dp),
         contentAlignment = Alignment.Center
     ) {

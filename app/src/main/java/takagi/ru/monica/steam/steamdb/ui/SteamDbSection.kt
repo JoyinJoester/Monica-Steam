@@ -148,8 +148,6 @@ internal fun SteamDbPanel(query: SteamDbQuery, gameName: String, state: SteamDbS
         ResultStatus(state.info)
         ResultStatus(state.rating)
         SteamDbSourceButton(query.appId)
-        Text(stringResource(R.string.steamdb_attribution), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
     }
 }

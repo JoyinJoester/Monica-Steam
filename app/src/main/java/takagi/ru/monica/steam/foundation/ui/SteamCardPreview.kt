@@ -100,7 +100,10 @@ internal fun SteamCardPreviewHost(
     val owner = LocalLifecycleOwner.current
     val focus = LocalFocusManager.current
     val reduced = LocalReduceAnimations.current
-    val hardwareBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val m3eBlurEnabled = takagi.ru.monica.steam.navigation.LocalSteamM3eBlurEnabled.current
+    val designStyle = takagi.ru.monica.steam.navigation.liquidglass.ui.LocalSteamDesignStyle.current
+    val blurAllowed = designStyle == takagi.ru.monica.steam.navigation.SteamDockStyle.LIQUID_GLASS || m3eBlurEnabled
+    val hardwareBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurAllowed
     val progress = remember(scopeKey) { Animatable(0f) }
     val active = request
     val dismiss = { if (reduced) request = null else closing = true }

@@ -58,8 +58,8 @@ class SteamLiquidGlassDockGuardTest {
         assertTrue(activity.contains("dockStyle == SteamDockStyle.FIXED"))
         assertFalse(activity.contains("steamDockProgressiveBlur("))
         assertTrue(activity.contains("dockStyle == SteamDockStyle.LIQUID_GLASS"))
-        assertTrue(activity.contains("currentPage.isDockPage(dockStyle)"))
-        assertTrue(activity.contains("LaunchedEffect(currentPage, dockStyle)"))
+        assertTrue(activity.contains("currentPage.isDockPage(activeDockOrder)"))
+        assertTrue(activity.contains("LaunchedEffect(currentPage, activeDockOrder)"))
         assertTrue(activity.contains("LocalSteamDesignStyle provides dockStyle"))
         // The style is its own Appearance entry; the Dock page only orders destinations.
         assertTrue(settings.contains("SteamSettingsChild.DESIGN_STYLE -> SteamDesignStyleScreen("))
@@ -68,7 +68,7 @@ class SteamLiquidGlassDockGuardTest {
         assertTrue(designStyle.contains("role = Role.RadioButton"))
         assertFalse(settings.contains("SteamDockStyle.M3E"))
         assertTrue(settings.contains("LocalSteamDockContentClearance.current"))
-        assertTrue(settings.contains("bottom = dockContentClearance + 16.dp"))
+        assertTrue(settings.contains("bottom = dockContentClearance + 24.dp"))
         assertFalse(settings.contains("showSwitch = style == SteamDockStyle.LIQUID_GLASS"))
     }
 

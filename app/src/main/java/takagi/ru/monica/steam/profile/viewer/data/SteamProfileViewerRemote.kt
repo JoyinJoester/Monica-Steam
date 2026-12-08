@@ -7,6 +7,7 @@ import takagi.ru.monica.steam.network.SteamApiClient
 import takagi.ru.monica.steam.network.SteamProtoWriter
 
 internal interface SteamProfileViewerRemote {
+    fun fetchCurrencyRegion(viewer: SteamAccount): String? = null
     fun fetchProfileSummary(accessToken: String, targetSteamId: String): JsonObject
     fun fetchSteamLevel(accessToken: String, targetSteamId: Long): ByteArray
     fun fetchOwnedGames(accessToken: String, targetSteamId: Long, language: String): ByteArray
@@ -45,6 +46,9 @@ internal interface SteamProfileViewerRemote {
 internal class SteamProfileViewerSteamRemote(
     private val api: SteamApiClient = SteamApiClient()
 ) : SteamProfileViewerRemote {
+    override fun fetchCurrencyRegion(viewer: SteamAccount): String? =
+        takagi.ru.monica.steam.store.data.SteamStoreService().accountCountryCode(viewer)
+
     override fun fetchProfileSummary(
         accessToken: String,
         targetSteamId: String

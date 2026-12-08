@@ -194,6 +194,23 @@ class SteamProfileViewerServiceTest {
         assertEquals(0, remote.userAchievementRequests)
     }
 
+    @Test
+    fun currencyRegionIsFetchedOnlyForSelf() {
+        val remote = FakeProfileViewerRemote().apply {
+            summaries[VIEWER_STEAM_ID] = summary(VIEWER_STEAM_ID, 3)
+            summaries[FRIEND_STEAM_ID] = summary(FRIEND_STEAM_ID, 3)
+            games[VIEWER_STEAM_ID] = ownedGamesResponse()
+            games[FRIEND_STEAM_ID] = ownedGamesResponse()
+        }
+        val service = SteamProfileViewerService(remote)
+        val friend = service.fetchProfile(account(), SteamProfileViewerTarget(FRIEND_STEAM_ID), "english") as SteamProfileViewerResult.Success
+        assertEquals("", friend.value.currencyRegionCode)
+        assertEquals(0, remote.currencyRegionRequests)
+        val own = service.fetchProfile(account(), SteamProfileViewerTarget(VIEWER_STEAM_ID), "english") as SteamProfileViewerResult.Success
+        assertEquals("JP", own.value.currencyRegionCode)
+        assertEquals(1, remote.currencyRegionRequests)
+    }
+
     private fun account() = SteamAccount(
         id = 1L,
         steamId = VIEWER_STEAM_ID,
@@ -289,6 +306,9 @@ class SteamProfileViewerServiceTest {
 }
 
 private class FakeProfileViewerRemote : SteamProfileViewerRemote {
+    var currencyRegionRequests = 0
+    override fun fetchCurrencyRegion(viewer: SteamAccount): String { currencyRegionRequests++; return "JP" }
+
     val summaries = mutableMapOf<String, JsonObject>()
     val levels = mutableMapOf<String, ByteArray>()
     val games = mutableMapOf<String, ByteArray>()

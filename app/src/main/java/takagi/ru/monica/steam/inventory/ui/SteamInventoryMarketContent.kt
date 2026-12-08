@@ -12,6 +12,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -43,6 +45,9 @@ import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
@@ -64,6 +69,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -89,6 +95,13 @@ import androidx.compose.ui.unit.IntOffset
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import android.widget.Toast
+import kotlinx.coroutines.Job
+import takagi.ru.monica.steam.foundation.translation.SteamTranslationProvider
+import takagi.ru.monica.steam.foundation.translation.SteamTranslationService
+import takagi.ru.monica.steam.foundation.translation.rememberSteamTranslationProvider
+import takagi.ru.monica.steam.foundation.translation.rememberSteamTranslationTargetLanguage
 import takagi.ru.monica.R
 import takagi.ru.monica.steam.data.SteamAccount
 import takagi.ru.monica.steam.data.hasAuthenticatedSession
@@ -127,12 +140,62 @@ internal fun SteamInventoryContent(
     onLoadMore: () -> Unit,
     onToggleSelection: (SteamInventoryItemStack) -> Unit,
     onClearSelection: () -> Unit,
+    onSelectAllFiltered: (List<SteamInventoryItemStack>) -> Unit = {},
     onOpenBatchSell: () -> Unit,
     onOpenSell: (SteamInventoryItemStack) -> Unit
 ) {
     val dockContentClearance = LocalSteamDockContentClearance.current
     var showAccountPicker by remember { mutableStateOf(false) }
+    var quickFilter by remember(account?.id, state.selectedGame?.appId, state.selectedGame?.contextId) {
+        mutableStateOf(SteamInventoryQuickFilter.ALL)
+    }
+    var selectedTags by remember(account?.id, state.selectedGame?.appId, state.selectedGame?.contextId) {
+        mutableStateOf<Map<String, Set<String>>>(emptyMap())
+    }
+    var showAdvancedFilterSheet by remember { mutableStateOf(false) }
     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+
+    val availableTagGroups = remember(state.inventoryStacks) {
+        state.inventoryStacks
+            .asSequence()
+            .flatMap { it.item.tags.asSequence() }
+            .distinctBy { "${it.category.ifBlank { it.localizedCategoryName }}|${it.internalName}" }
+            .groupBy { it.category.ifBlank { it.localizedCategoryName } }
+    }
+    val activeTagCount = remember(selectedTags) { selectedTags.values.sumOf { it.size } }
+    val displayedStacks = remember(visibleStacks, quickFilter, selectedTags) {
+        visibleStacks.filter { stack ->
+            val quickPass = when (quickFilter) {
+                SteamInventoryQuickFilter.ALL -> true
+                SteamInventoryQuickFilter.MARKETABLE -> stack.item.marketable
+                SteamInventoryQuickFilter.TRADABLE -> stack.item.tradable
+            }
+            if (!quickPass) return@filter false
+            if (selectedTags.isEmpty()) return@filter true
+            selectedTags.all { (categoryKey, wantedInternalNames) ->
+                if (wantedInternalNames.isEmpty()) true
+                else stack.item.tags.any { tag ->
+                    val canonicalCategory = tag.category.ifBlank { tag.localizedCategoryName }
+                    canonicalCategory == categoryKey && tag.internalName in wantedInternalNames
+                }
+            }
+        }
+    }
+    val selectableFilteredStacks = remember(displayedStacks) {
+        displayedStacks.filter { it.item.marketable }
+    }
+
+    if (showAdvancedFilterSheet) {
+        SteamInventoryAdvancedFilterSheet(
+            tagGroups = availableTagGroups,
+            selectedTags = selectedTags,
+            onDismiss = { showAdvancedFilterSheet = false },
+            onApply = { updated ->
+                selectedTags = updated
+                showAdvancedFilterSheet = false
+            }
+        )
+    }
 
     if (showAccountPicker) {
         SteamConfirmationAccountPickerSheet(
@@ -146,18 +209,48 @@ internal fun SteamInventoryContent(
         )
     }
 
-    LaunchedEffect(gridState, state.inventoryHasMore, state.inventoryLoadingMore) {
+    LaunchedEffect(
+        gridState,
+        displayedStacks.size,
+        state.inventoryHasMore,
+        state.inventoryLoadingMore,
+        state.inventoryLoading,
+        state.inventoryError
+    ) {
         snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
             .distinctUntilChanged()
             .collect { lastVisible ->
                 if (
+                    displayedStacks.isNotEmpty() &&
                     state.inventoryHasMore &&
                     !state.inventoryLoadingMore &&
-                    lastVisible >= visibleStacks.lastIndex - 6
+                    !state.inventoryLoading &&
+                    state.inventoryError == null &&
+                    lastVisible >= displayedStacks.lastIndex - 6
                 ) {
                     onLoadMore()
                 }
             }
+    }
+
+    LaunchedEffect(
+        state.inventoryStacks.size,
+        displayedStacks.size,
+        state.inventoryHasMore,
+        state.inventoryLoadingMore,
+        state.inventoryLoading,
+        state.inventoryError
+    ) {
+        if (
+            displayedStacks.isEmpty() &&
+            state.inventoryStacks.isNotEmpty() &&
+            state.inventoryHasMore &&
+            !state.inventoryLoadingMore &&
+            !state.inventoryLoading &&
+            state.inventoryError == null
+        ) {
+            onLoadMore()
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -202,6 +295,91 @@ internal fun SteamInventoryContent(
             }
         }
 
+        if (account != null && account.hasAuthenticatedSession && state.inventoryStacks.isNotEmpty()) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item(key = "inv_filter_all") {
+                    FilterChip(
+                        selected = quickFilter == SteamInventoryQuickFilter.ALL,
+                        onClick = { quickFilter = SteamInventoryQuickFilter.ALL },
+                        label = { Text(stringResource(R.string.steam_inventory_filter_all)) }
+                    )
+                }
+                item(key = "inv_filter_marketable") {
+                    FilterChip(
+                        selected = quickFilter == SteamInventoryQuickFilter.MARKETABLE,
+                        onClick = { quickFilter = SteamInventoryQuickFilter.MARKETABLE },
+                        label = { Text(stringResource(R.string.steam_inventory_filter_marketable)) }
+                    )
+                }
+                item(key = "inv_filter_tradable") {
+                    FilterChip(
+                        selected = quickFilter == SteamInventoryQuickFilter.TRADABLE,
+                        onClick = { quickFilter = SteamInventoryQuickFilter.TRADABLE },
+                        label = { Text(stringResource(R.string.steam_inventory_filter_tradable)) }
+                    )
+                }
+                if (availableTagGroups.isNotEmpty()) {
+                    item(key = "inv_filter_advanced") {
+                        FilterChip(
+                            selected = activeTagCount > 0,
+                            onClick = { showAdvancedFilterSheet = true },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Tune,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    if (activeTagCount > 0) {
+                                        "${stringResource(R.string.steam_inventory_advanced_filters)} ($activeTagCount)"
+                                    } else {
+                                        stringResource(R.string.steam_inventory_advanced_filters)
+                                    }
+                                )
+                            }
+                        )
+                    }
+                }
+                if (selectableFilteredStacks.isNotEmpty()) {
+                    item(key = "inv_filter_select_all") {
+                        val allFilteredSelected = selectableFilteredStacks.all { it.item.stackKey in selectedStackKeys }
+                        FilterChip(
+                            selected = allFilteredSelected,
+                            onClick = {
+                                if (allFilteredSelected) onClearSelection()
+                                else onSelectAllFiltered(selectableFilteredStacks)
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.SelectAll,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    if (allFilteredSelected) {
+                                        stringResource(R.string.steam_inventory_clear_selection)
+                                    } else {
+                                        stringResource(
+                                            R.string.steam_inventory_select_all_filtered,
+                                            selectableFilteredStacks.size
+                                        )
+                                    }
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
         when {
             account == null || !account.hasAuthenticatedSession -> {
                 SteamMarketEmptyGestureState(
@@ -220,13 +398,44 @@ internal fun SteamInventoryContent(
                     pullToSearch = pullToSearch
                 )
             }
-            visibleStacks.isEmpty() -> {
-                SteamMarketEmptyGestureState(
-                    text = stringResource(
-                        if (hasSearchQuery) R.string.no_results else R.string.steam_inventory_empty
-                    ),
-                    pullToSearch = pullToSearch
-                )
+            displayedStacks.isEmpty() && state.inventoryLoadingMore -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CircularProgressIndicator()
+                        Text(
+                            text = stringResource(R.string.loading),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            displayedStacks.isEmpty() -> {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    SteamMarketEmptyGestureState(
+                        text = stringResource(
+                            if (hasSearchQuery || quickFilter != SteamInventoryQuickFilter.ALL || activeTagCount > 0) {
+                                R.string.no_results
+                            } else {
+                                R.string.steam_inventory_empty
+                            }
+                        ),
+                        pullToSearch = pullToSearch
+                    )
+                    if (state.inventoryHasMore && !state.inventoryLoadingMore) {
+                        Button(
+                            onClick = onLoadMore,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = dockContentClearance + 24.dp)
+                        ) {
+                            Text(stringResource(R.string.steam_guides_load_more))
+                        }
+                    }
+                }
             }
             else -> {
                 LazyVerticalGrid(
@@ -246,7 +455,7 @@ internal fun SteamInventoryContent(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     gridItemsIndexed(
-                        visibleStacks,
+                        displayedStacks,
                         key = { index, stack -> steamInventoryStackLazyKey(index, stack) }
                     ) { _, stack ->
                         SteamInventoryItemCard(
@@ -290,13 +499,18 @@ internal fun SteamInventoryContent(
                 tonalElevation = 3.dp,
                 shadowElevation = 4.dp
             ) {
+                val allFilteredSelected = selectableFilteredStacks.isNotEmpty() &&
+                    selectableFilteredStacks.all { it.item.stackKey in selectedStackKeys }
                 Row(
-                    modifier = Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    TextButton(onClick = onClearSelection) {
-                        Text(stringResource(R.string.cancel))
+                    IconButton(onClick = onClearSelection) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.cancel)
+                        )
                     }
                     Text(
                         text = stringResource(
@@ -304,10 +518,34 @@ internal fun SteamInventoryContent(
                             selectedStackKeys.size
                         ),
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleSmall
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    if (selectableFilteredStacks.isNotEmpty()) {
+                        TextButton(
+                            onClick = {
+                                if (allFilteredSelected) onClearSelection()
+                                else onSelectAllFiltered(selectableFilteredStacks)
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = if (allFilteredSelected) {
+                                    stringResource(R.string.steam_inventory_clear_selection)
+                                } else {
+                                    stringResource(
+                                        R.string.steam_inventory_select_all_filtered,
+                                        selectableFilteredStacks.size
+                                    )
+                                },
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                     Button(onClick = onOpenBatchSell) {
-                        Text(stringResource(R.string.steam_inventory_batch_sell))
+                        Text(stringResource(R.string.steam_inventory_batch_sell), maxLines = 1)
                     }
                 }
             }
@@ -1197,5 +1435,165 @@ internal fun walletCurrencyPrefix(currency: Int): String {
         23 -> "¥"
         8 -> "₽"
         else -> ""
+    }
+}
+
+
+private enum class SteamInventoryQuickFilter {
+    ALL,
+    MARKETABLE,
+    TRADABLE
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun SteamInventoryAdvancedFilterSheet(
+    tagGroups: Map<String, List<takagi.ru.monica.steam.market.SteamInventoryTag>>,
+    selectedTags: Map<String, Set<String>>,
+    onDismiss: () -> Unit,
+    onApply: (Map<String, Set<String>>) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val provider = rememberSteamTranslationProvider()
+    val targetLanguage = rememberSteamTranslationTargetLanguage()
+    val translationEnabled = provider != SteamTranslationProvider.DISABLED
+    val failedToast = stringResource(R.string.steam_translate_failed)
+    var draft by remember(selectedTags) { mutableStateOf(selectedTags) }
+    var translatedLabels by remember(tagGroups, provider, targetLanguage) {
+        mutableStateOf<Map<String, String>>(emptyMap())
+    }
+    var translating by remember(tagGroups, provider, targetLanguage) { mutableStateOf(false) }
+    var translateJob by remember { mutableStateOf<Job?>(null) }
+    LaunchedEffect(tagGroups, provider, targetLanguage) {
+        translateJob?.cancel()
+        translateJob = null
+        translating = false
+    }
+
+    MonicaModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 620.dp)
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.steam_inventory_advanced_filters),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (translationEnabled && tagGroups.isNotEmpty()) {
+                    TextButton(
+                        enabled = !translating,
+                        onClick = {
+                            if (translatedLabels.isNotEmpty()) {
+                                translatedLabels = emptyMap()
+                            } else {
+                                translating = true
+                                val categoryLabels = tagGroups.map { (key, tags) ->
+                                    tags.firstNotNullOfOrNull { it.localizedCategoryName.takeIf(String::isNotBlank) } ?: key
+                                }
+                                val tagLabels = tagGroups.values.flatten().map {
+                                    it.localizedTagName.ifBlank { it.internalName }
+                                }
+                                val texts = (categoryLabels + tagLabels)
+                                    .filter(String::isNotBlank)
+                                    .distinct()
+                                val capturedTarget = targetLanguage
+                                translateJob?.cancel()
+                                translateJob = scope.launch {
+                                    val result = SteamTranslationService.translateBatch(
+                                        context = context,
+                                        items = texts,
+                                        targetLanguage = capturedTarget
+                                    )
+                                    translating = false
+                                    result.onSuccess { translatedLabels = it }
+                                        .onFailure {
+                                            Toast.makeText(context, failedToast, Toast.LENGTH_SHORT).show()
+                                        }
+                                }
+                            }
+                        }
+                    ) {
+                        if (translating) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Default.Translate, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            stringResource(
+                                if (translatedLabels.isNotEmpty()) R.string.steam_translate_show_original
+                                else R.string.steam_translate_tags
+                            )
+                        )
+                    }
+                }
+            }
+            if (tagGroups.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.steam_inventory_no_tags),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                tagGroups.forEach { (categoryKey, tags) ->
+                    val categoryLabel = tags.firstNotNullOfOrNull {
+                        it.localizedCategoryName.takeIf(String::isNotBlank)
+                    } ?: categoryKey
+                    Text(
+                        text = translatedLabels[categoryLabel] ?: categoryLabel,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        val currentSet = draft[categoryKey].orEmpty()
+                        tags.forEach { tag ->
+                            val selected = tag.internalName in currentSet
+                            val tagLabel = tag.localizedTagName.ifBlank { tag.internalName }
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    val nextSet = if (selected) currentSet - tag.internalName else currentSet + tag.internalName
+                                    draft = if (nextSet.isEmpty()) draft - categoryKey else draft + (categoryKey to nextSet)
+                                },
+                                label = {
+                                    Text(translatedLabels[tagLabel] ?: tagLabel)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                TextButton(onClick = { draft = emptyMap() }) {
+                    Text(stringResource(R.string.steam_inventory_filter_reset))
+                }
+                Button(onClick = { onApply(draft) }) {
+                    Text(stringResource(R.string.steam_inventory_filter_apply))
+                }
+            }
+        }
     }
 }

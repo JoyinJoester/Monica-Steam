@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwitchAccount
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -45,6 +46,8 @@ fun SteamCommunityScreen(
     onOpenStoreApp: (Int) -> Unit = {},
     onOpenStore: () -> Unit = {},
     onAddSteamAccount: () -> Unit = {},
+    showNavigationBack: Boolean = true,
+    onOpenSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -144,15 +147,25 @@ fun SteamCommunityScreen(
                 modifier = Modifier.statusBarsPadding(),
                 compact = true,
                 collapsedTitleEndPadding = 120.dp,
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back)
-                        )
+                navigationIcon = if (showNavigationBack) {
+                    {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.back)
+                            )
+                        }
                     }
-                },
+                } else null,
                 actions = {
+                    if (onOpenSettings != null) {
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(
+                                Icons.Default.Settings,
+                                contentDescription = stringResource(R.string.settings_title)
+                            )
+                        }
+                    }
                     IconButton(
                         onClick = { showAccountSheet = true },
                         enabled = accountState.accounts.isNotEmpty() ||

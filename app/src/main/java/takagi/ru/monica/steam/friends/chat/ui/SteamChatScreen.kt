@@ -66,6 +66,7 @@ fun SteamChatScreen(
     onPlatformViewVisibilityChanged: (Boolean) -> Unit = {},
     onOpenStoreApp: (Int) -> Unit = {},
     onAddSteamAccount: () -> Unit = {},
+    onOpenSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -406,6 +407,7 @@ fun SteamChatScreen(
             onToggleVoiceOutput = voiceRuntime::toggleOutput,
             onSelectVoiceAudioRoute = voiceRuntime::selectAudioRoute,
             modifier = targetModifier,
+            onOpenSettings = onOpenSettings,
             onOpenSpace = {
                 showFriends = false
                 addFriendOpen = false

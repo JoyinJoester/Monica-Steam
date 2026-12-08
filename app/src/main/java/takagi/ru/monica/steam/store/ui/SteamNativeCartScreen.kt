@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -85,6 +86,8 @@ fun SteamNativeCartScreen(
     onCheckout: () -> Unit,
     onRefreshWishlist: () -> Unit,
     onOpenWishlistItem: (Int) -> Unit,
+    showBack: Boolean = true,
+    onOpenSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val reduceAnimations = LocalReduceAnimations.current
@@ -101,14 +104,24 @@ fun SteamNativeCartScreen(
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.back)
-                            )
+                        if (showBack) {
+                            IconButton(onClick = onBack) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.back)
+                                )
+                            }
                         }
                     },
                     actions = {
+                        if (onOpenSettings != null) {
+                            IconButton(onClick = onOpenSettings) {
+                                Icon(
+                                    Icons.Default.Settings,
+                                    contentDescription = stringResource(R.string.settings_title)
+                                )
+                            }
+                        }
                         when (selectedTab) {
                             SteamStoreCollectionTab.CART -> {
                                 if (cartItems.isNotEmpty()) {

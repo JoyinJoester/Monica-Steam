@@ -31,6 +31,7 @@ import takagi.ru.monica.steam.library.gamedata.ui.SteamGameDataWebScreen
 import takagi.ru.monica.steam.library.screenshots.domain.steamGameScreenshotsPage
 import takagi.ru.monica.steam.library.screenshots.ui.SteamGameScreenshotsScreen
 import takagi.ru.monica.steam.workshop.SteamWorkshopScreen
+import takagi.ru.monica.steam.guides.ui.SteamGuidesScreen
 import takagi.ru.monica.steam.workshop.SteamWorkshopService
 import kotlinx.coroutines.CancellationException
 import takagi.ru.monica.ui.LocalReduceAnimations
@@ -109,13 +110,32 @@ internal fun SteamGameDetailTabs(
         if (pointsShopContent != null) pointsShopContent(appId, pointsReward, close)
         else takagi.ru.monica.steam.store.points.ui.SteamPointsShopScreen(account,
             onBack = close, onOpenOfficial = onOpenWeb,
-            appId = appId, initialItem = pointsReward, modifier = Modifier.fillMaxSize())
+            appId = appId, initialItem = pointsReward,
+            onOpenStoreApp = { targetAppId ->
+                close()
+                if (targetAppId == appId) {
+                    section = SteamGameDetailSection.STORE
+                } else {
+                    onOpenWeb("https://store.steampowered.com/app/$targetAppId/")
+                }
+            },
+            modifier = Modifier.fillMaxSize())
         return
     }
     SteamGamePurchaseHost(visible = section == SteamGameDetailSection.STORE,
         bottomBar = bottomBar?.let { bar -> { bar { section = SteamGameDetailSection.STORE } } }) {
     SteamGameDetailTabLayout(appId, section, { section = it }, workshopAvailable == true,
         storeScroll, onBack, onShare, onOpenWeb, storeContent,
+        guidesContent = { header ->
+            SteamGuidesScreen(
+                appId = appId,
+                gameName = name,
+                onBack = onBack,
+                onOpenOfficial = onOpenWeb,
+                modifier = Modifier.fillMaxSize(),
+                gameHeader = header
+            )
+        },
         workshopContent = { header ->
             if (workshopContent != null) workshopContent(header)
             else SteamWorkshopScreen(appId, name, account, source, onBack,
@@ -145,6 +165,7 @@ internal fun SteamGameDetailTabLayout(
     workshopAvailable: Boolean, storeScroll: LazyListState,
     onBack: () -> Unit, onShare: (() -> Unit)?, onOpenWeb: (String) -> Unit,
     storeContent: @Composable (LazyListState, @Composable ((() -> Unit)?, (() -> Unit)?) -> Unit) -> Unit,
+    guidesContent: @Composable (SteamGameSectionHeader) -> Unit = { _ -> },
     workshopContent: @Composable (SteamGameSectionHeader) -> Unit,
     statsContent: @Composable (androidx.compose.ui.unit.Dp) -> Unit
 ) {
@@ -169,6 +190,7 @@ internal fun SteamGameDetailTabLayout(
                             SteamStoreDetailActionToolbar(null,
                                 { onOpenWeb("https://store.steampowered.com/app/$appId/") }, null, onShare)
                         }, content = statsContent)
+                    SteamGameDetailSection.GUIDES -> guidesContent(header)
                     SteamGameDetailSection.WORKSHOP -> workshopContent(header)
                 }
             }

@@ -1,0 +1,1016 @@
+{
+  "issue": "https://github.com/JoyinJoester/Monica-Steam/issues/17",
+  "build": {
+    "started": "2026-12-08T17:46:50.9508458+08:00",
+    "ended": "2026-12-08T17:48:53.7209012+08:00",
+    "exitCode": 0,
+    "seconds": 122.77,
+    "mode": "isolated arm64 debuggable unminified instrumentation; no production build configuration edits",
+    "tests": [
+      "*SteamTranslationEngineTest",
+      "*SteamBatchPricingTest",
+      "*SteamInventoryMarketParserTest",
+      "*SteamCommunityParserTest",
+      "*SteamProfileViewerServiceTest",
+      "*SteamWallet*Test",
+      "*SteamGuides*Test",
+      "*SteamDockTabTest",
+      "*SteamDockStyleTest",
+      "*MonicaSteamNavigationTest",
+      "*SteamFloatingDockGuardTest",
+      "*SteamLiquidGlassDockGuardTest",
+      "*SteamPredictiveBackGuardTest",
+      "*SteamDockContentClearanceGuardTest",
+      "*SteamDockColdSwitchPerformanceGuardTest",
+      "*SteamAccountHeroLayoutGuardTest",
+      "*SteamMarketSensitiveActionGuardTest",
+      "*SteamInventoryMarketUiGuardTest"
+    ]
+  },
+  "testOnlyBuild": {
+    "started": "2026-12-08T17:52:09.4097124+08:00",
+    "ended": "2026-12-08T17:53:19.5065232+08:00",
+    "exitCode": 0,
+    "seconds": 70.1,
+    "mode": "isolated arm64 debuggable unminified instrumentation; no production build configuration edits",
+    "tests": []
+  },
+  "jvm": {
+    "sourcesChangedDuringBuild": [],
+    "suites": [
+      {
+        "name": "takagi.ru.monica.MonicaSteamNavigationTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.041",
+        "cases": [
+          {
+            "name": "firstDockItemControlsInitialPage",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "everyConfiguredDestinationCanBeTheColdStartPage",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.community.data.SteamCommunityParserTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.17",
+        "cases": [
+          {
+            "name": "emptyBadgeSlotOverridesPromotionalLevelAndChineseEarnedBadgeIsComplete",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "matchesGameBadgeDetailsByAppBadgeAndBorderColor",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "parsesBadgePageCountAndLockedState",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "parsesAndMergesLiveBadgeTitleArtworkAndDetailLink",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "parsesProfileLevelBadgesAndRecentGames",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "invalidOrMissingProfileDoesNotProduceAPlaceholderPlayer",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.foundation.translation.SteamTranslationEngineTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.193",
+        "cases": [
+          {
+            "name": "selectedProviderFailureDoesNotSendTextElsewhereOrReturnPartialText",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "invalidInputDoesNotMakeNetworkRequest",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "disabledNeverUsesNetworkAndCacheIncludesProviderAndTarget",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "cancellationIsNotReportedAsTranslationFailure",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "longMultilingualTextKeepsEveryCodePoint",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "batchLabelsCannotShiftWhenProviderChangesNewlines",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.guides.SteamGuidesParserTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.014",
+        "cases": [
+          {
+            "name": "parseDetail_extractsSectionsAndImages",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "unrelatedHtmlDoesNotLookLikeAnEmptyGuidesList",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "parseList_extractsGuideCardsAndNextPageFlag",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "realBrowseStructureKeepsOneCardAndRecognisesEndOfPagination",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.guides.SteamGuidesServiceIssue17Test",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.205",
+        "cases": [
+          {
+            "name": "cancelledReaderDoesNotPublishAnErrorPage",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "filtersAreEncodedAndRequestsHaveNoAccountCredentials",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "rateLimitsAndUnrecognizedHtmlRemainErrors",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.guides.SteamGuidesServiceTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.019",
+        "cases": [
+          {
+            "name": "invalidGuideIdDoesNotReachTheNetwork",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "browseRequestCarriesSortSearchAndPageWithoutLosingCharacters",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "rateLimitRemainsAnErrorWithoutRetryingOrInventingAnEmptyPage",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.library.SteamAccountHeroLayoutGuardTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.026",
+        "cases": [
+          {
+            "name": "heroKeepsIdentityAndMetricsInSeparateLayoutGroups",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "accountDetailHeroClipsAnimatedBackgroundAtItsLayoutBoundary",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "accountHeroUsesTheFramedAvatarShapeWithoutStrokeAndDefaultsToSquare",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "heroUsesTwoLineIdentityAndContentDrivenHeight",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.navigation.SteamDockColdSwitchPerformanceGuardTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.005",
+        "cases": [
+          {
+            "name": "progressiveBlurCachesGpuObjectsOutsideGraphicsLayerUpdates",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "visitedDockPagesKeepDistinctKeysWithoutDuplicatingMotionPolicy",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.navigation.SteamDockStyleTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.019",
+        "cases": [
+          {
+            "name": "newAndLegacyM3eConfigurationsUseFixedNavigation",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "liquidGlassDefaultKeepsAllFiveTopLevelDestinations",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "removedTelegramStoredValueFallsBackToM3e",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "existingConfigurationConstructorsKeepBothStyleOrders",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "retiredToolbarOrderMigratesWithoutOverwritingAnExistingFixedOrder",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "fixedDefaultKeepsAllFiveTopLevelDestinations",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.navigation.SteamDockTabTest",
+        "tests": "10",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.002",
+        "cases": [
+          {
+            "name": "dockSwipeMovesOnlyToAdjacentContentTab",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "defaultOrderContainsChatWithTheSortableContentTabs",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "reorderHandlesFirstAndLastItemsWithoutIndexErrors",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "fixedOrderAlwaysContainsAllFiveDestinationsAndCanBeReordered",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "liquidGlassOrderCanMoveEveryDestination",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "legacyDefaultOrderMigratesButCustomOrderIsPreserved",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "sanitizeKeepsOnlyEnabledContentTabs",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "reorderIgnoresLazyListHeaderIndicesInsteadOfThrowing",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "tokenSwipeEntersTheNearestEdgeOfTheContentDock",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "liquidGlassOrderAlwaysContainsAllFiveDestinations",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.navigation.SteamFloatingDockGuardTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.021",
+        "cases": [
+          {
+            "name": "dockSwipeObservesGesturesBeforeClickableChildrenConsumeThem",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "retiredToolbarIsNotComposedAndFixedBarIncludesToken",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "dockPagesDrawBehindDockWhileFixedActionsUseTheSharedClearance",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "fixedBarDoesNotEnableTheRetiredProgressiveBlur",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.navigation.SteamLiquidGlassDockGuardTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.014",
+        "cases": [
+          {
+            "name": "activityUsesOnlyFixedAndLiquidGlassCompositionPaths",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "rendererKeepsTheBiliPaiKernelSuMaterialAndMotionConstants",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "hiddenIndicatorCaptureUsesAnIsolatedNonZeroAlphaLayer",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.navigation.SteamPredictiveBackGuardTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.005",
+        "cases": [
+          {
+            "name": "predictiveBackIsEnabledForSteamNavigation",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.navigation.ui.SteamDockContentClearanceGuardTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.023",
+        "cases": [
+          {
+            "name": "scrollableSettingsChildrenExposeContentBottomPadding",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "existingSteamSettingsListsAlsoKeepTheirFinalItemsAboveTheDock",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "steamSettingsHostPassesClearanceToEveryScrollableChild",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.profile.viewer.data.SteamProfileViewerServiceTest",
+        "tests": "8",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.058",
+        "cases": [
+          {
+            "name": "optionalCommunityDataFailureDoesNotHideProfileAndGames",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "gameWithoutAchievementDefinitionsReturnsEmptyComparison",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "targetGamePermissionFailureDoesNotHideBasicProfile",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "privateProfileStillReturnsSummaryWithExplicitPrivateGameState",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "publicFriendProfileIncludesGamesLevelAndCommonGameCount",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "selfProfileKeepsKnownLibraryPerfectGameProgress",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "currencyRegionIsFetchedOnlyForSelf",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "missingAccessTokenReturnsSessionRequired",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.SteamBatchPricingTest",
+        "tests": "7",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.037",
+        "cases": [
+          {
+            "name": "resolvesPresetBuyerPricesBackToSellerReceive",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "itemOverrideCanSupplyPriceWhenPresetIsMissing",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "invalidOrOverflowPricesAreNotSellPrices",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "parsesLocalizedPricesIntoMinorUnits",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "unavailableModeNeverSilentlyUsesAnotherMarketPrice",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "perItemReceiveOverrideWinsWithoutChangingOtherItems",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "supportsHistoryExtremesAndManualReceive",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.SteamInventoryMarketParserTest",
+        "tests": "10",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.099",
+        "cases": [
+          {
+            "name": "stackingKeepsCommodityAmountWithoutExpandingAssetIds",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "tagsKeepCanonicalIdentityEvenWhenLocalisedLabelsCollide",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "cancellationRequiresPositiveOrEmptySuccessResponse",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "marketListingsKeepPagingWhenSteamReturnsAShortPage",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "largeCommodityAmountUsesBoundedAssetMetadata",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "inventoryPageMergesAssetsWithDescriptions",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "autoConfirmOnlyReturnsNewMarketListings",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "overviewParsesGamesContextsAndWallet",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "commoditySaleUsesOneAssetRequestWithRequestedAmount",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "marketListingsKeepSteamSellerReceiveAndAddFeeForBuyerPrice",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.wallet.SteamWalletParserIssue17Test",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.011",
+        "cases": [
+          {
+            "name": "unknownWalletPageIsNotAnEmptyWallet",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "transactionsPreserveActualTotalAndWalletChange",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "balanceAndPendingRemainSeparateWithoutInventingCurrency",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "unrecognisedCountryDoesNotInventUsd",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.wallet.SteamWalletParserTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.01",
+        "cases": [
+          {
+            "name": "parseAccountSummary_rejectsLoginRedirectPage",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "parseTransactions_emptyTableReturnsEmptyListWithoutFakingRows",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "parseTransactions_parsesStoreMarketCreditAndRefundRows",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "parseAccountSummary_extractsBalancePendingAndRegion",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.steam.wallet.SteamWalletServiceIssue17Test",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.082",
+        "cases": [
+          {
+            "name": "redirectRequiresSessionAndDoesNotFollowLocationWithCredentials",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "cancellingOptionalHistoryIsNotReportedAsSuccessfulRefresh",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "excessiveHtmlFailsExplicitly",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "missingAuthenticationDoesNotContactSteam",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "unrecognisedAccountPageAndUnavailableHistoryDoNotClaimSessionExpired",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "unavailableHistoryDoesNotEraseKnownBalanceOrPretendEmptyTransactions",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.ui.SteamInventoryMarketUiGuardTest",
+        "tests": "9",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.03",
+        "cases": [
+          {
+            "name": "marketListingsClipPressStateAndSupportBatchCancellation",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "marketWritesCarrySessionAndSteamReferer",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "marketUiUsesNativeComponentsAndSafeAutoConfirmation",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "inventoryCardsClipPressStateAndSupportBatchSelection",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "inventoryAndMarketRegisterThroughSteamSectionMenu",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "sharedSteamAccountSwitcherClipsItsPressStateToRoundedCorners",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "batchListingPreservesPerStackPartialResultsAndOneConfirmationPass",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "inventoryAndListingsOpenDirectlyIntoTheirContent",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "priceChartSupportsTapAndHorizontalDragReadout",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "name": "takagi.ru.monica.ui.SteamMarketSensitiveActionGuardTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "seconds": "0.014",
+        "cases": [
+          {
+            "name": "protectedExecutorRequiresMasterPasswordOrStrongBiometricSuccess",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "steamWritesAreOnlyReachedThroughTheOneTimeProtectedExecutor",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          },
+          {
+            "name": "accountOrSectionChangesDiscardPendingAuthorization",
+            "failure": null,
+            "error": null,
+            "skipped": false
+          }
+        ]
+      }
+    ],
+    "counts": {
+      "tests": 108,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "device": {
+    "command": [
+      "adb",
+      "-s",
+      "127.0.0.1:16384",
+      "shell",
+      "am",
+      "instrument",
+      "--user",
+      "0",
+      "-w",
+      "-r",
+      "-e",
+      "class",
+      "takagi.ru.monica.steam.navigation.SteamDockPreferencesDeviceTest,takagi.ru.monica.steam.navigation.SteamPageSettingsIssue17Test,takagi.ru.monica.steam.navigation.SteamIssue17PagesTest,takagi.ru.monica.steam.navigation.SteamGuidesIssue17Test,takagi.ru.monica.steam.navigation.SteamWalletIssue17Test,takagi.ru.monica.steam.navigation.SteamMainIssue17NavigationTest,takagi.ru.monica.steam.market.SteamBatchSellIssue17Test,takagi.ru.monica.steam.market.SteamInventoryIssue17Test,takagi.ru.monica.steam.token.SteamIdentityLandscapeIssue17Test,takagi.ru.monica.steam.chat.SteamAvatarShapeIssue17Test,takagi.ru.monica.steam.navigation.SteamImageViewerMotionTest",
+      "takagi.ru.monica.steamapp.issue17.test/androidx.test.runner.AndroidJUnitRunner"
+    ],
+    "elapsedSeconds": 40.701,
+    "exitCode": 0,
+    "passedTests": 31,
+    "success": true,
+    "scope": "127.0.0.1:16384; isolated task-only package in user0; synthetic account data only"
+  },
+  "runnerSeconds": 37.017,
+  "apks": [
+    {
+      "path": "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica Steam\\app\\build\\outputs\\apk\\debug\\Monica-Steam-Android-arm64-v8a-1.0.311-26120818-17.APK",
+      "bytes": 91956056,
+      "sha256": "57442096fc4def538675813deed7495ac0a0e31947b851c1987e06d9053e5a5f"
+    },
+    {
+      "path": "C:\\Users\\joyins\\Desktop\\Monica-all\\Monica Steam\\app\\build\\outputs\\apk\\androidTest\\debug\\app-debug-androidTest.apk",
+      "bytes": 2963258,
+      "sha256": "1d0ee1b3cb125c5a13acc5b53434549f774df6678c3e77e374e217b27256243e"
+    }
+  ],
+  "resources": {
+    "new_keys": 138,
+    "locales": {
+      "values": {
+        "missing": [],
+        "duplicates": [],
+        "placeholder_mismatch": []
+      },
+      "values-zh": {
+        "missing": [],
+        "duplicates": [],
+        "placeholder_mismatch": []
+      },
+      "values-ja": {
+        "missing": [],
+        "duplicates": [],
+        "placeholder_mismatch": []
+      },
+      "values-ru": {
+        "missing": [],
+        "duplicates": [],
+        "placeholder_mismatch": []
+      },
+      "values-vi": {
+        "missing": [],
+        "duplicates": [],
+        "placeholder_mismatch": []
+      }
+    }
+  },
+  "branches": {
+    "status": "complete",
+    "localBranches": [
+      "main"
+    ],
+    "remoteBranches": [
+      "main"
+    ],
+    "mergedLocalDeleted": 9,
+    "divergentLocalArchivedThenDeleted": [
+      "codex/pr-7-review",
+      "codex/steam-309-settings-store-mdbx3"
+    ],
+    "remoteDeleted": [
+      "codex/steam-309-settings-store-mdbx3",
+      "codex/steam-workshop-management"
+    ],
+    "bundle": {
+      "path": "D:/MonicaEvidence/20261208-steam-issue17/legacy-branches.bundle",
+      "bytes": 23586440,
+      "sha256": "148e637460822c7f3adfdeb875088015819cde1c87971c2ae8e8485a15cf6724",
+      "verified": true,
+      "prerequisites": "Four commits retained in origin/main; git bundle verify passed"
+    },
+    "worktrees": "Three existing checkouts detached at original commits, files preserved. Dirty issue15 patch and 9 untracked source/doc files backed up; original checkout remains intact.",
+    "stash": "Original stash retained. No merge of obsolete divergent work."
+  },
+  "limitations": [
+    "Synthetic accounts and offline HTTP fixtures; no real purchases/sales",
+    "MuMu API35 via supported ARM64 app; no physical-device/OEM/R8 validation",
+    "Original failed AVD and intermediate MuMu runs retained locally",
+    "Full screenshot set remains local and ignored"
+  ]
+}

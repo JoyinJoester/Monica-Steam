@@ -117,7 +117,6 @@ import takagi.ru.monica.R
 import takagi.ru.monica.steam.foundation.ui.SteamExpressiveSectionHeader
 import takagi.ru.monica.ui.LocalReduceAnimations
 import takagi.ru.monica.ui.theme.GoogleSansFlexFontFamily
-import takagi.ru.monica.ui.LocalReduceAnimations
 import takagi.ru.monica.steam.foundation.ui.SteamAccountSwitcherSheet
 import takagi.ru.monica.steam.library.SteamLibraryFailureReason
 import takagi.ru.monica.steam.library.SteamRegionalPrice
@@ -134,6 +133,10 @@ import takagi.ru.monica.steam.store.filters.domain.findTagId
 import takagi.ru.monica.steam.store.filters.ui.SteamStoreAdvancedFilterSheet
 import takagi.ru.monica.steam.store.filters.ui.SteamStoreTagBadges
 import takagi.ru.monica.steam.store.hints.data.SteamStoreHintPreferences
+import takagi.ru.monica.steam.foundation.translation.SteamTranslateToggleButton
+import takagi.ru.monica.steam.foundation.translation.rememberSteamTranslateText
+import takagi.ru.monica.steam.foundation.ui.SteamStorePageSettingsSheet
+import takagi.ru.monica.steam.foundation.ui.rememberSteamPageSettingsStore
 import takagi.ru.monica.steam.store.hints.domain.SteamStoreHintKind
 import takagi.ru.monica.steam.store.hints.domain.SteamStoreHintSettings
 import takagi.ru.monica.steam.store.hints.domain.resolveSteamStoreDetailHints
@@ -186,6 +189,7 @@ fun SteamStoreScreen(
     onNavigateBack: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
+    onOpenWallet: (() -> Unit)? = null,
     onAddSteamAccount: () -> Unit = {},
     onOpenChatShare: (String, SteamStoreGameShare) -> Unit = { _, _ -> },
     initialAppId: Int? = null,
@@ -197,11 +201,23 @@ fun SteamStoreScreen(
     onInitialWebUrlConsumed: () -> Unit = {},
     initialWorkshopShare: String? = null,
     onInitialWorkshopShareConsumed: () -> Unit = {},
+    initialWishlistOpen: Boolean = false,
+    onInitialWishlistConsumed: () -> Unit = {},
+    standaloneWishlist: Boolean = false,
+    entryNonce: Int = 0,
+    showDirectSettingsAction: Boolean = false,
+    initialPointsShopOpen: Boolean = false,
+    onInitialPointsShopConsumed: () -> Unit = {},
+    initialFreebiesOpen: Boolean = false,
+    onInitialFreebiesConsumed: () -> Unit = {},
     onPlatformViewVisibilityChanged: (Boolean) -> Unit = {},
     onCollectionVisibilityChanged: (Boolean) -> Unit = {},
     onDetailVisibilityChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
-    viewModel: SteamStoreViewModel = viewModel(factory = SteamStoreViewModel.factory(LocalContext.current))
+    viewModel: SteamStoreViewModel = viewModel(
+        key = if (standaloneWishlist) "steam_store_wishlist" else null,
+        factory = SteamStoreViewModel.factory(LocalContext.current)
+    )
 ) {
     val closeDetail = {
         viewModel.closeDetail()
@@ -214,11 +230,36 @@ fun SteamStoreScreen(
     val hintSettings by hintPreferences.settings.collectAsStateWithLifecycle(
         initialValue = SteamStoreHintSettings()
     )
+    val pageSettingsStore = rememberSteamPageSettingsStore()
+    val storePageSettings by pageSettingsStore.store.collectAsState()
+    val globalHintsEnabled = hintSettings.ownershipHintsEnabled ||
+        hintSettings.familySharingHintsEnabled ||
+        hintSettings.wishlistHintsEnabled
+    val effectiveShowHints = storePageSettings.effectiveShowHints(globalHintsEnabled)
+    val effectiveShowTags = storePageSettings.effectiveShowTags(hintSettings.storeTagsEnabled)
+    val effectiveHintSettings = remember(hintSettings, storePageSettings, effectiveShowHints, effectiveShowTags, globalHintsEnabled) {
+        when {
+            !effectiveShowHints -> hintSettings.copy(
+                ownershipHintsEnabled = false,
+                familySharingHintsEnabled = false,
+                wishlistHintsEnabled = false,
+                storeTagsEnabled = effectiveShowTags
+            )
+            storePageSettings.showHints == true && !globalHintsEnabled -> hintSettings.copy(
+                ownershipHintsEnabled = true,
+                familySharingHintsEnabled = true,
+                wishlistHintsEnabled = true,
+                storeTagsEnabled = effectiveShowTags
+            )
+            else -> hintSettings.copy(storeTagsEnabled = effectiveShowTags)
+        }
+    }
+    var showStorePageSettings by remember { mutableStateOf(false) }
     val wishlistAppIds = remember(state.wishlist) {
         state.wishlist.mapTo(linkedSetOf()) { it.appId }
     }
     val itemHints: (Int) -> List<SteamStoreHintKind> = remember(
-        hintSettings,
+        effectiveHintSettings,
         state.ownedAppIds,
         state.familySharedAppIds,
         wishlistAppIds
@@ -226,7 +267,7 @@ fun SteamStoreScreen(
         { appId ->
             resolveSteamStoreItemHints(
                 appId = appId,
-                settings = hintSettings,
+                settings = effectiveHintSettings,
                 ownedAppIds = state.ownedAppIds,
                 familySharedAppIds = state.familySharedAppIds,
                 wishlistAppIds = wishlistAppIds
@@ -286,6 +327,31 @@ fun SteamStoreScreen(
             onInitialWorkshopShareConsumed()
         }
     }
+    LaunchedEffect(initialWishlistOpen, standaloneWishlist, entryNonce) {
+        if (initialWishlistOpen || standaloneWishlist) {
+            workshopAppId = null
+            workshopShareCode = null
+            freebiesOpen = false
+            viewModel.closeStoreWeb()
+            viewModel.closeDetail()
+            viewModel.closePointsShop()
+            viewModel.openCart()
+            viewModel.selectCollectionTab(SteamStoreCollectionTab.WISHLIST)
+            onInitialWishlistConsumed()
+        }
+    }
+    LaunchedEffect(initialPointsShopOpen) {
+        if (initialPointsShopOpen) {
+            viewModel.openPointsShop()
+            onInitialPointsShopConsumed()
+        }
+    }
+    LaunchedEffect(initialFreebiesOpen) {
+        if (initialFreebiesOpen) {
+            freebiesOpen = true
+            onInitialFreebiesConsumed()
+        }
+    }
     LaunchedEffect(state.selectedAccountId, state.storageSource) {
         viewModel.loadWishlist()
         viewModel.loadStoreFilterMetadata()
@@ -322,7 +388,8 @@ fun SteamStoreScreen(
 
     BackHandler(
         enabled = state.webUrl == null && (
-            reviewAuthorId != null || workshopAppId != null || state.regionalPriceSheetOpen || state.cartOpen || state.detailAppId != null ||
+            reviewAuthorId != null || workshopAppId != null || state.regionalPriceSheetOpen ||
+                (!standaloneWishlist && state.cartOpen) || state.detailAppId != null ||
                 state.pointsShopOpen || freebiesOpen
             )
     ) {
@@ -331,7 +398,7 @@ fun SteamStoreScreen(
             workshopAppId != null -> workshopAppId = null
             state.regionalPriceSheetOpen -> viewModel.closeRegionalPrices()
             state.detailAppId != null -> closeDetail()
-            state.cartOpen -> viewModel.closeCart()
+            !standaloneWishlist && state.cartOpen -> viewModel.closeCart()
             state.pointsShopOpen -> viewModel.closePointsShop()
             freebiesOpen -> freebiesOpen = false
         }
@@ -397,19 +464,25 @@ fun SteamStoreScreen(
                 wishlistFromCache = state.wishlistFromCache,
                 wishlistError = state.wishlistError,
                 onTabSelected = viewModel::selectCollectionTab,
-                onBack = viewModel::closeCart,
+                onBack = if (standaloneWishlist) onNavigateBack else viewModel::closeCart,
                 onRemove = viewModel::removeFromCart,
                 onEditGiftRecipient = viewModel::editGiftRecipient,
                 onClear = viewModel::clearCart,
                 onCheckout = viewModel::checkout,
                 onRefreshWishlist = { viewModel.loadWishlist(force = true) },
                 onOpenWishlistItem = viewModel::openDetail,
+                showBack = if (standaloneWishlist) showNavigationBack else true,
+                onOpenSettings = if (showDirectSettingsAction) onOpenSettings else null,
                 modifier = Modifier.fillMaxSize()
             )
             SteamStoreDestination.PointsShop -> SteamPointsShopScreen(
                 account = viewModel.selectedAccount(),
                 onBack = viewModel::closePointsShop,
                 onOpenOfficial = viewModel::openStoreWeb,
+                onOpenStoreApp = { appId ->
+                    viewModel.closePointsShop()
+                    viewModel.openDetail(appId)
+                },
                 modifier = Modifier.fillMaxSize()
             )
             SteamStoreDestination.Freebies -> SteamFreebieScreen(
@@ -585,7 +658,7 @@ fun SteamStoreScreen(
                 listState = homeListState,
                 account = selectedStoreAccount,
                 itemHints = itemHints,
-                showTags = hintSettings.storeTagsEnabled,
+                showTags = effectiveShowTags,
                 actions = SteamStoreHomeActions(
                     query = viewModel::updateQuery,
                     search = viewModel::search,
@@ -603,16 +676,29 @@ fun SteamStoreScreen(
                     points = viewModel::openPointsShop,
                     activateProduct = { viewModel.openAuthenticatedStoreWeb(SteamStoreProductActivation.REGISTER_KEY_URL) },
                     redeemGiftCard = { viewModel.openAuthenticatedStoreWeb(SteamStoreWalletLinks.REDEEM_GIFT_CARD_URL) },
-                    walletBalance = { viewModel.openAuthenticatedStoreWeb(SteamStoreWalletLinks.WALLET_BALANCE_URL) },
+                    walletBalance = {
+                        onOpenWallet?.invoke()
+                            ?: viewModel.openAuthenticatedStoreWeb(SteamStoreWalletLinks.WALLET_BALANCE_URL)
+                    },
                     workshopImport = { showWorkshopImport = true },
                     wallpapers = { workshopAppId = 431960 },
                     notifications = onOpenNotifications,
                     settings = onOpenSettings,
+                    pageSettings = { showStorePageSettings = true },
                     unlockFamilyView = if (state.familyViewUnlockRequired) viewModel::openFamilyViewUnlock else null,
                     back = if (showNavigationBack) onNavigateBack else null
                 )
             )
         }
+    }
+
+    if (showStorePageSettings) {
+        SteamStorePageSettingsSheet(
+            globalShowHints = globalHintsEnabled,
+            globalShowTags = hintSettings.storeTagsEnabled,
+            onDismiss = { showStorePageSettings = false },
+            onOpenGlobalSettings = onOpenSettings
+        )
     }
 
     if (showWorkshopImport) WorkshopImportCodeDialog({ showWorkshopImport = false }) { share ->
@@ -1659,8 +1745,10 @@ internal fun formatStoreRegionalPrice(currency: String, minor: Long): String {
 @Composable
 private fun DetailTextSection(title: String, text: String) {
     var expanded by rememberSaveable(text) { mutableStateOf(false) }
-    val collapsible = remember(text) {
-        text.length > 200 || text.lineSequence().count() > 4
+    val translateState = rememberSteamTranslateText(text)
+    val shownText = translateState.displayedText
+    val collapsible = remember(shownText) {
+        shownText.length > 200 || shownText.lineSequence().count() > 4
     }
     Column(
         modifier = Modifier.padding(horizontal = 16.dp),
@@ -1669,24 +1757,32 @@ private fun DetailTextSection(title: String, text: String) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         SelectionContainer {
             Text(
-                text = text,
+                text = shownText,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = if (expanded) Int.MAX_VALUE else 4,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        if (collapsible) {
-            TextButton(onClick = { expanded = !expanded }) {
-                Text(
-                    stringResource(
-                        if (expanded) {
-                            R.string.steam_store_about_collapse
-                        } else {
-                            R.string.steam_store_about_expand
-                        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (collapsible) {
+                TextButton(onClick = { expanded = !expanded }) {
+                    Text(
+                        stringResource(
+                            if (expanded) {
+                                R.string.steam_store_about_collapse
+                            } else {
+                                R.string.steam_store_about_expand
+                            }
+                        )
                     )
-                )
+                }
+            }
+            if (text.isNotBlank()) {
+                SteamTranslateToggleButton(state = translateState)
             }
         }
     }

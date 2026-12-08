@@ -49,7 +49,8 @@ internal fun SteamFriendCard(
     actionInProgress: Boolean,
     actionsEnabled: Boolean,
     onClick: () -> Unit,
-    onRespondToInvite: (Boolean) -> Unit
+    onRespondToInvite: (Boolean) -> Unit,
+    onAvatarClick: (() -> Unit)? = null
 ) {
     val isIncoming = friend.relationship == SteamFriendRelationship.REQUEST_INCOMING
     val isOutgoing = friend.relationship == SteamFriendRelationship.REQUEST_OUTGOING
@@ -72,7 +73,9 @@ internal fun SteamFriendCard(
                     isOutgoing -> stringResource(R.string.steam_friend_outgoing_request)
                     friend.isPlaying -> stringResource(R.string.steam_friend_playing, friend.gameName.ifBlank { friend.gameId })
                     else -> friend.personaState.label()
-                }, onClick = onClick
+                },
+                onClick = onClick,
+                onAvatarClick = onAvatarClick
             )
             if (actionInProgress) SteamExpressiveLoadingIndicator(size = 24.dp)
             if (isIncoming) {

@@ -42,7 +42,8 @@ class SteamAccountHeroLayoutGuardTest {
         assertTrue(hero.contains("verticalArrangement = Arrangement.SpaceBetween"))
         assertTrue(hero.contains("HeroMetric("))
         assertTrue(metric.contains("fontFeatureSettings = \"tnum\""))
-        assertTrue(metric.contains("overflow = TextOverflow.Ellipsis"))
+        assertFalse(metric.contains("overflow = TextOverflow.Ellipsis"))
+        assertFalse(metric.contains("maxLines ="))
     }
 
     @Test

@@ -27,6 +27,13 @@ data class SteamInventoryGame(
     val itemCount: Int
 )
 
+data class SteamInventoryTag(
+    val category: String,
+    val internalName: String,
+    val localizedCategoryName: String,
+    val localizedTagName: String
+)
+
 data class SteamInventoryItem(
     val appId: Int,
     val contextId: String,
@@ -41,7 +48,8 @@ data class SteamInventoryItem(
     val marketable: Boolean,
     val tradable: Boolean,
     val commodity: Boolean,
-    val publisherFeePercent: Double?
+    val publisherFeePercent: Double?,
+    val tags: List<SteamInventoryTag> = emptyList()
 ) {
     val stackKey: String
         get() = "${classId}_${instanceId}"

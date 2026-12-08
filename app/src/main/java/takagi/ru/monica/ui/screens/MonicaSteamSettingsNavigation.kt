@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ViewWeek
 import takagi.ru.monica.R
 
@@ -25,7 +26,8 @@ internal fun buildMonicaSteamSettingsHomeSections(
     onOpenAppearance: () -> Unit,
     onOpenNavigation: () -> Unit,
     onOpenSteamExperience: () -> Unit,
-    onOpenNotifications: () -> Unit
+    onOpenNotifications: () -> Unit,
+    onOpenReferences: () -> Unit = {}
 ): List<SettingsNavigationSection> = listOf(
     SettingsNavigationSection(
         title = context.getString(R.string.steam_settings_group_security_data),
@@ -103,8 +105,8 @@ internal fun buildMonicaSteamSettingsHomeSections(
                 searchTexts = listOf(
                     context.getString(R.string.steam_link_handling_title),
                     context.getString(R.string.steam_store_hint_settings_title),
-                    context.getString(R.string.itad_settings_title),
-                    context.getString(R.string.itad_settings_description)
+                    context.getString(R.string.steam_translate_settings_title),
+                    context.getString(R.string.steam_translate_settings_desc)
                 ),
                 onClick = onOpenSteamExperience
             ),
@@ -117,6 +119,18 @@ internal fun buildMonicaSteamSettingsHomeSections(
                     context.getString(R.string.steam_notification_settings_description)
                 ),
                 onClick = onOpenNotifications
+            ),
+            SettingsNavigationEntry(
+                icon = Icons.Default.Code,
+                title = context.getString(R.string.settings_references_title),
+                subtitle = context.getString(R.string.settings_references_subtitle),
+                searchTexts = listOf(
+                    context.getString(R.string.settings_references_title),
+                    context.getString(R.string.settings_references_steamnova_title),
+                    context.getString(R.string.settings_references_essentials_title),
+                    context.getString(R.string.settings_references_stratum_title)
+                ),
+                onClick = onOpenReferences
             )
         )
     )

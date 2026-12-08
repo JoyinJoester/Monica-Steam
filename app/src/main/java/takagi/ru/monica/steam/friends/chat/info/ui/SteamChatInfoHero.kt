@@ -120,7 +120,11 @@ internal fun SteamChatInfoHero(
                 Image(
                     bitmap = fallback,
                     contentDescription = null,
-                    modifier = Modifier.fillMaxSize().blur(36.dp),
+                    modifier = Modifier.fillMaxSize().then(
+                        if (takagi.ru.monica.steam.navigation.liquidglass.ui.LocalSteamDesignStyle.current == takagi.ru.monica.steam.navigation.SteamDockStyle.LIQUID_GLASS ||
+                            takagi.ru.monica.steam.navigation.LocalSteamM3eBlurEnabled.current
+                        ) Modifier.blur(36.dp) else Modifier
+                    ),
                     contentScale = ContentScale.Crop
                 )
             }

@@ -76,7 +76,7 @@ class SteamDockContentClearanceGuardTest {
             "app/src/main/java/takagi/ru/monica/ui/screens/MonicaSteamSharedSettingsHost.kt" to
                 "contentBottomPadding = dockContentClearance + 16.dp",
             "app/src/main/java/takagi/ru/monica/ui/screens/MonicaSteamSettingsScreen.kt" to
-                "bottom = dockContentClearance + 16.dp",
+                "bottom = dockContentClearance + 24.dp",
             "app/src/main/java/takagi/ru/monica/steam/notifications/settings/ui/SteamNotificationSettingsScreen.kt" to
                 "contentPadding = PaddingValues(bottom = dockClearance + 24.dp)",
             "app/src/main/java/takagi/ru/monica/steam/network/optimization/ui/SteamNetworkOptimizationSettingsScreen.kt" to

@@ -19,7 +19,9 @@ import com.monica.telegramchat.SocialTheme
 import com.monica.telegramchat.upstream.DialogCell
 import com.monica.telegramchat.upstream.UserCell
 import com.monica.telegramchat.upstream.ProfileActionsView
+import takagi.ru.monica.steam.foundation.ui.LocalSteamAvatarShapeOption
 import takagi.ru.monica.steam.foundation.ui.loadSteamRemoteImage
+import takagi.ru.monica.steam.foundation.ui.nativeAvatarRadiusPx
 import takagi.ru.monica.steam.friends.domain.SteamFriend
 import takagi.ru.monica.R
 
@@ -48,20 +50,35 @@ private fun steamAvatarBitmap(url: String): Bitmap? {
 }
 
 @Composable
-internal fun TelegramNativeContactRow(friend: SteamFriend, status: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TelegramNativeContactRow(
+    friend: SteamFriend,
+    status: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onAvatarClick: (() -> Unit)? = null
+) {
     val theme = nativeSocialTheme()
     val bitmap = steamAvatarBitmap(friend.avatarUrl)
-    val textScale = LocalDensity.current.fontScale
+    val density = LocalDensity.current
+    val textScale = density.fontScale
+    val avatarRadiusPx = LocalSteamAvatarShapeOption.current.nativeAvatarRadiusPx(density)
     key(theme) {
         AndroidView(
             modifier = modifier.fillMaxWidth().heightIn(min = 58.dp),
             factory = { UserCell(it, theme) },
             update = { view ->
                 view.setTextScale(textScale)
+                view.setAvatarRoundRadius(avatarRadiusPx)
                 view.bind(friend.displayName, status, friend.isOnlineOrPlaying, false)
                 view.setAvatar(bitmap)
                 view.setOnClickListener { onClick() }
-            }, onRelease = { it.setAvatar(null); it.setOnClickListener(null) }
+                view.setOnAvatarClickListener(onAvatarClick?.let { action -> View.OnClickListener { action() } })
+            },
+            onRelease = {
+                it.setAvatar(null)
+                it.setOnClickListener(null)
+                it.setOnAvatarClickListener(null)
+            }
         )
     }
 }
@@ -77,7 +94,9 @@ internal fun TelegramNativeConversationRow(
     modifier: Modifier = Modifier
 ) {
     val theme = nativeSocialTheme()
-    val textScale = LocalDensity.current.fontScale
+    val density = LocalDensity.current
+    val textScale = density.fontScale
+    val avatarRadiusPx = LocalSteamAvatarShapeOption.current.nativeAvatarRadiusPx(density)
     val unreadDescription = if (unreadCount > 0) stringResource(R.string.steam_chat_unread_count, unreadCount) else ""
     val pinnedDescription = if (pinned) stringResource(R.string.steam_chat_filter_pinned) else ""
     val description = listOf(title, subtitle, timestamp, unreadDescription, pinnedDescription)
@@ -93,6 +112,7 @@ internal fun TelegramNativeConversationRow(
             factory = { context -> DialogCell(context, theme) },
             update = { cell ->
                 cell.setTextScale(textScale)
+                cell.setAvatarRoundRadius(avatarRadiusPx)
                 cell.setDialog(DialogCell.CustomDialog().apply {
                     name = title; message = subtitle; unread_count = unreadCount; this.pinned = pinned
                 }, timestamp)
