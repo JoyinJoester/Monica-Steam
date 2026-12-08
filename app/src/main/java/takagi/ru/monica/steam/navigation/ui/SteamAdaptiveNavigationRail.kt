@@ -88,7 +88,7 @@ internal fun SteamAdaptiveNavigationRail(
                     colors = itemColors,
                     icon = {
                         Icon(
-                            imageVector = tab.icon(),
+                            imageVector = tab.icon(selected = isSelected),
                             contentDescription = label,
                             modifier = Modifier.graphicsLayer {
                                 scaleX = iconScale

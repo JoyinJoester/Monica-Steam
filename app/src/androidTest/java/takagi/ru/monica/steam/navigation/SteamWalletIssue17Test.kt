@@ -1,11 +1,8 @@
 package takagi.ru.monica.steam.navigation
 
-import android.graphics.Bitmap
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
-import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -32,11 +29,12 @@ import takagi.ru.monica.steam.wallet.ui.SteamWalletScreen
 /** Production account flow and wallet UI; all HTTP responses are intercepted offline. */
 class SteamWalletIssue17Test {
     @get:Rule val compose = createAndroidComposeRule<SteamComposeFixtureActivity>()
-    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val context get() = m3eFixtureContext(InstrumentationRegistry.getInstrumentation().targetContext)
     private val ownedIds = mutableListOf<Long>()
     private var previousId: Long? = null
 
     @Before fun seedAccounts() = runBlocking {
+        prepareM3eFixture(compose.activity)
         check(context.packageName.endsWith(".issue17"))
         val security = SecurityManager(context)
         if (!security.isMasterPasswordSet()) security.setMasterPassword("Synthetic-Issue17-Only-20261208")
@@ -70,6 +68,7 @@ class SteamWalletIssue17Test {
         }
         waitForText("US$ 12.34")
         val unavailable = context.getString(R.string.steam_wallet_history_unavailable)
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(unavailable))
         compose.onNodeWithText(unavailable).performScrollTo().assertIsDisplayed()
         capture("wallet-history-unavailable-offline")
     }
@@ -102,6 +101,26 @@ class SteamWalletIssue17Test {
         }
     }
 
+
+    @Test fun populatedWalletKeepsHistoryReadableAndReachable() {
+        val chinese = InstrumentationRegistry.getArguments().getString("visualLocale") == "zh-CN"
+        val title = if (chinese) "星露谷物语与原声音轨组合包" else "Stardew Valley and soundtrack bundle"
+        val credit = if(chinese) "钱包充值" else "Funds added to wallet"
+        mount { account, history ->
+            200 to if (!history) summary(account) else """
+                <table class="wallet_history_table">
+                <tr class="wallet_table_row"><td class="wht_date">8 Dec 2026</td><td class="wht_items">$title</td><td class="wht_type">Purchase</td><td class="wht_total">US$ 14.99</td><td class="wht_wallet_change">-US$ 14.99</td><td class="wht_wallet_balance">US$ 12.34</td></tr>
+                <tr class="wallet_table_row"><td class="wht_date">7 Dec 2026</td><td class="wht_items">$credit</td><td class="wht_type">Wallet credit</td><td class="wht_total">US$ 25.00</td><td class="wht_wallet_change">+US$ 25.00</td><td class="wht_wallet_balance">US$ 27.33</td></tr>
+                </table>
+            """
+        }
+        waitForText("US$ 12.34")
+        capture("wallet-populated-top")
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(title))
+        capture("wallet-populated-history")
+        compose.onNodeWithText(title, useUnmergedTree = true).assertIsDisplayed().assertReadableText()
+    }
+
     private fun summary(account: String) =
         "<span id='header_wallet_balance'>US$ ${if (account == FIRST) "12.34" else "99.99"}</span>"
 
@@ -114,7 +133,7 @@ class SteamWalletIssue17Test {
                 .message("Offline fixture").body(body.toResponseBody()).build()
         }.build()
         val service = SteamWalletService(client)
-        compose.setContent { MaterialTheme { SteamWalletScreen({}, service = service) } }
+        compose.setContent { SteamM3eTestTheme { SteamWalletScreen({}, service = service) } }
     }
 
     private fun waitForText(text: String) {
@@ -123,11 +142,7 @@ class SteamWalletIssue17Test {
 
     private fun capture(name: String) {
         compose.waitForIdle()
-        val image = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: error("Missing screenshot")
-        val file = File(context.filesDir, "issue17/$name.png")
-        file.parentFile!!.mkdirs()
-        file.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        image.recycle()
+        captureM3ePage(name)
     }
 
     private companion object {

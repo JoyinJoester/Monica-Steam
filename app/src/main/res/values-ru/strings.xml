@@ -3728,7 +3728,7 @@
     <string name="steam_wallet_redeem_card">Активировать код</string>
     <string name="steam_wallet_add_funds">Пополнить баланс</string>
     <string name="steam_wallet_official_history">История покупок в Steam</string>
-    <string name="steam_wallet_session_required">Войдите в аккаунт Steam с активной сессией для просмотра баланса и истории.</string>
+    <string name="steam_wallet_session_required">Войдите в Steam, чтобы увидеть баланс и операции.</string>
     <string name="steam_wallet_load_failed">Не удалось загрузить данные кошелька Steam. Проверьте сессию или откройте официальную страницу.</string>
     <string name="steam_wallet_balance_after">Баланс: %1$s</string>
     <string name="steam_wallet_balance_unavailable">Баланс недоступен</string>
@@ -3746,7 +3746,7 @@
     <string name="steam_guides_sort_recent">Новые</string>
     <string name="steam_guides_sections_title">Содержание</string>
     <string name="steam_guides_load_failed">Не удалось загрузить руководства Steam.</string>
-    <string name="steam_guides_detail_failed">Не удалось открыть руководство в приложении. Откройте его в Steam.</string>
+    <string name="steam_guides_detail_failed">Не удалось загрузить руководство.</string>
     <string name="steam_guides_author_by">Автор: %1$s</string>
     <string name="steam_guides_load_more">Загрузить ещё</string>
     <string name="steam_page_settings_title">Настройки страницы</string>

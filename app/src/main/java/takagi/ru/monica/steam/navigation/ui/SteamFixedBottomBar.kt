@@ -2,6 +2,7 @@ package takagi.ru.monica.steam.navigation.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -161,18 +162,29 @@ private fun SteamM3eFloatingDockBar(
     val reduceMotion = LocalReduceAnimations.current
     val swipeThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
     val showLabels = tabs.size <= 5 && LocalDensity.current.fontScale <= 1.3f
+    val compactCapsule = tabs.size <= 3
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .steamWindowBottomPadding()
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
         Surface(
             modifier = Modifier
-                .widthIn(max = 520.dp)
-                .fillMaxWidth()
+                .then(
+                    if (compactCapsule) {
+                        Modifier.widthIn(
+                            min = if (showLabels) (tabs.size * 96).dp else (tabs.size * 70).dp,
+                            max = if (showLabels) 360.dp else 280.dp
+                        )
+                    } else {
+                        Modifier
+                            .widthIn(max = 520.dp)
+                            .fillMaxWidth()
+                    }
+                )
                 .testTag("steam-m3e-floating-dock")
                 .then(
                     if (glass) {
@@ -214,14 +226,18 @@ private fun SteamM3eFloatingDockBar(
                 },
             shape = CircleShape,
             color = if (glass) Color.Transparent else colors.surfaceContainerHigh,
-            tonalElevation = if (glass) 0.dp else 6.dp,
-            shadowElevation = if (glass) 0.dp else 8.dp
+            border = BorderStroke(
+                width = 1.dp,
+                color = colors.outlineVariant.copy(alpha = if (glass) 0.30f else 0.48f)
+            ),
+            tonalElevation = if (glass) 0.dp else 4.dp,
+            shadowElevation = if (glass) 0.dp else 6.dp
         ) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    .then(if (compactCapsule) Modifier else Modifier.fillMaxWidth())
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 tabs.forEach { tab ->
@@ -240,9 +256,16 @@ private fun SteamM3eFloatingDockBar(
                         )
                         val contentColor = if (isSelected) colors.onSecondaryContainer else colors.onSurfaceVariant
                         val interaction = remember { MutableInteractionSource() }
+                        val itemModifier = if (compactCapsule) {
+                            Modifier.widthIn(
+                                min = if (showLabels) 88.dp else 64.dp,
+                                max = if (showLabels) 114.dp else 82.dp
+                            )
+                        } else {
+                            Modifier.weight(1f)
+                        }
                         Column(
-                            modifier = Modifier
-                                .weight(1f)
+                            modifier = itemModifier
                                 .heightIn(min = 52.dp)
                                 .clip(CircleShape)
                                 .background(pillColor)
@@ -253,16 +276,16 @@ private fun SteamM3eFloatingDockBar(
                                     role = Role.Tab,
                                     onClick = { onSelected(tab) }
                                 )
-                                .padding(horizontal = 4.dp, vertical = 6.dp),
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
                         ) {
                             Icon(
                                 imageVector = tab.icon(selected = isSelected),
                                 contentDescription = label,
                                 tint = contentColor,
                                 modifier = Modifier
-                                    .size(22.dp)
+                                    .size(if (showLabels) 22.dp else 24.dp)
                                     .graphicsLayer {
                                         scaleX = iconScale
                                         scaleY = iconScale

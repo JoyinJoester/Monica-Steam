@@ -2,6 +2,8 @@
 
 ## 中文
 
+- [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17)：精简“我的”、钱包和游戏指南的 M3E 页面，移除重复的入口说明，突出账号、余额、指南标题及正文；目录按需打开，调整分组、宽屏布局与大字号阅读体验。验证记录见 `docs/verification/m3e-readable-311.md`。
+
 - [PR #18](https://github.com/JoyinJoester/Monica-Steam/pull/18)：人民币参考汇率主源不可用时尝试备用源；主源成功不额外请求，取消不触发回退，两源失败保留原错误。备用源仅覆盖部分参考币种，缺失币种保留原价。
 
 - [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17)：新增“我的”和应用内钱包、游戏指南，将社区、库存、市场、交易及账号入口集中组织；Dock 可选新闻、通知、确认、愿望单、库存、资料、好友动态及社区等目的地，并保持自定义导航后的设置入口。
@@ -125,6 +127,8 @@
 - 确认列表明确返回会话失效时，更新账号会话并最多重试读取一次；失败提示提供重新登录指引，不再将刷新失败显示为“暂无待确认项目”。
 
 ## English
+
+- [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17): Refine the M3E Me, Wallet and Guides pages. Remove repetitive navigation copy, emphasize accounts, balances, guide titles and article content, open contents on demand, and improve grouping, wider layouts and large-text readability. Validation: `docs/verification/m3e-readable-311.md`.
 
 - [PR #18](https://github.com/JoyinJoester/Monica-Steam/pull/18): Try a secondary CNY reference-rate provider when the primary fails. Successful primary requests make no extra call, cancellation is preserved, and a double failure keeps the original error. The fallback covers only a subset of currencies; unavailable conversions retain the original price.
 

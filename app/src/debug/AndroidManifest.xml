@@ -8,6 +8,7 @@
         <activity android:name="takagi.ru.monica.steam.SteamBiometricFixtureActivity"
             android:exported="false" />
         <activity android:name="takagi.ru.monica.steam.SteamComposeFixtureActivity"
+            android:configChanges="orientation|screenSize"
             android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name="takagi.ru.monica.steam.SteamTelegramDesignFixtureActivity"
             android:screenOrientation="portrait" android:exported="false" android:windowSoftInputMode="adjustResize" />

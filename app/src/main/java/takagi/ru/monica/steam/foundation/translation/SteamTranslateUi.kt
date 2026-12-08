@@ -4,6 +4,8 @@ import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassScaffold as Sc
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassTopAppBar as TopAppBar
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,12 +21,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,7 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -56,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import takagi.ru.monica.R
+import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLoadingIndicator
 import takagi.ru.monica.steam.navigation.ui.LocalSteamDockContentClearance
 import takagi.ru.monica.ui.screens.SettingsGroup
 import takagi.ru.monica.ui.screens.SettingsItem
@@ -125,6 +129,7 @@ internal fun rememberSteamTranslateText(sourceText: String): SteamTranslateTextS
  * User-triggered Translate / Show original control. Never translates automatically;
  * preserves source text and displays explicit failure feedback when a provider fails.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SteamTranslateToggleButton(
     state: SteamTranslateTextState,
@@ -181,42 +186,88 @@ internal fun SteamTranslateToggleButton(
         else -> stringResource(R.string.steam_translate_action)
     }
 
+    val scheme = MaterialTheme.colorScheme
     if (compact) {
-        TextButton(
+        val containerColor by animateColorAsState(
+            targetValue = if (state.showingTranslated) {
+                scheme.primaryContainer
+            } else {
+                scheme.surfaceContainerHigh
+            },
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+            label = "steam_translate_pill_bg"
+        )
+        val contentColor by animateColorAsState(
+            targetValue = if (state.showingTranslated) {
+                scheme.onPrimaryContainer
+            } else {
+                scheme.primary
+            },
+            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+            label = "steam_translate_pill_fg"
+        )
+        Surface(
             onClick = onClick,
             enabled = !state.translating,
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-            modifier = modifier
-        ) {
-            if (state.translating) {
-                CircularProgressIndicator(modifier = Modifier.size(15.dp), strokeWidth = 2.dp)
+            shape = CircleShape,
+            color = containerColor,
+            contentColor = contentColor,
+            border = if (state.showingTranslated) {
+                null
             } else {
-                Icon(
-                    imageVector = Icons.Default.Translate,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
+                BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.45f))
+            },
+            modifier = modifier.heightIn(min = 34.dp)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (state.translating) {
+                    SteamExpressiveLoadingIndicator(
+                        size = 16.dp,
+                        color = contentColor
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.Translate,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Text(
+                    text = labelText,
+                    style = MaterialTheme.typography.labelMediumEmphasized,
+                    maxLines = 1
                 )
             }
-            Spacer(Modifier.width(5.dp))
-            Text(labelText, style = MaterialTheme.typography.labelLarge)
         }
     } else {
         FilledTonalButton(
             onClick = onClick,
             enabled = !state.translating,
-            modifier = modifier
+            shape = CircleShape,
+            modifier = modifier.heightIn(min = 42.dp)
         ) {
             if (state.translating) {
-                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                SteamExpressiveLoadingIndicator(
+                    size = 18.dp,
+                    color = scheme.onSecondaryContainer
+                )
             } else {
                 Icon(
-                    imageVector = Icons.Default.Translate,
+                    imageVector = Icons.Rounded.Translate,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
             }
             Spacer(Modifier.width(6.dp))
-            Text(labelText)
+            Text(
+                text = labelText,
+                style = MaterialTheme.typography.labelLargeEmphasized,
+                maxLines = 1
+            )
         }
     }
 }

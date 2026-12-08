@@ -1,0 +1,148 @@
+{
+  "date": "2026-12-08",
+  "base": "fd6510409b7082dccc1ff011f035c9155d5eee2e",
+  "buildSeconds": 121.19,
+  "jvm": {
+    "tests": 114,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "device": "MuMu API35, 1080x2400, task-only .issue17 package in existing owner0",
+  "runs": [
+    {
+      "name": "verified-phone-light-en02",
+      "passed": 17,
+      "elapsedSeconds": 18.33,
+      "testBuild": "build06-landscape-tests",
+      "runnerSeconds": 15.687,
+      "locale": "en",
+      "dark": false,
+      "fontScale": 1.0,
+      "landscape": false,
+      "screenshots": 27
+    },
+    {
+      "name": "verified-phone-dark-en",
+      "passed": 15,
+      "elapsedSeconds": 14.443,
+      "testBuild": "build05-navigation-tests",
+      "runnerSeconds": 12.249,
+      "locale": "en",
+      "dark": true,
+      "fontScale": 1.0,
+      "landscape": false,
+      "screenshots": 22
+    },
+    {
+      "name": "verified-phone-light-large-zh",
+      "passed": 15,
+      "elapsedSeconds": 14.878,
+      "testBuild": "build05-navigation-tests",
+      "runnerSeconds": 12.573,
+      "locale": "zh-CN",
+      "dark": false,
+      "fontScale": 1.5,
+      "landscape": false,
+      "screenshots": 22
+    },
+    {
+      "name": "verified-phone-dark-zh",
+      "passed": 15,
+      "elapsedSeconds": 14.802,
+      "testBuild": "build05-navigation-tests",
+      "runnerSeconds": 12.58,
+      "locale": "zh-CN",
+      "dark": true,
+      "fontScale": 1.0,
+      "landscape": false,
+      "screenshots": 22
+    },
+    {
+      "name": "verified-landscape-dark-large-en03",
+      "passed": 15,
+      "elapsedSeconds": 19.742,
+      "testBuild": "build06-landscape-tests",
+      "runnerSeconds": 16.822,
+      "locale": "en",
+      "dark": true,
+      "fontScale": 1.5,
+      "landscape": true,
+      "screenshots": 22
+    },
+    {
+      "name": "verified-phone-dark-large-zh",
+      "passed": 15,
+      "elapsedSeconds": 17.285,
+      "testBuild": "build06-landscape-tests",
+      "runnerSeconds": 14.643,
+      "locale": "zh-CN",
+      "dark": true,
+      "fontScale": 1.5,
+      "landscape": false,
+      "screenshots": 22
+    }
+  ],
+  "passedInvocations": 92,
+  "distinctMethods": 17,
+  "methods": [
+    "takagi.ru.monica.steam.navigation.SteamGuidesIssue17Test#changingSortDiscardsAnInFlightPreviousPage",
+    "takagi.ru.monica.steam.navigation.SteamGuidesIssue17Test#completeGuideContentRemainsReadableAndReaderScrollable",
+    "takagi.ru.monica.steam.navigation.SteamGuidesIssue17Test#emptyGuideListAndLoadingHaveExplicitPageStates",
+    "takagi.ru.monica.steam.navigation.SteamGuidesIssue17Test#failedNextPageKeepsExistingGuidesAndAllowsExplicitRetry",
+    "takagi.ru.monica.steam.navigation.SteamGuidesIssue17Test#longGuideIntroductionCanExpandWithoutLosingText",
+    "takagi.ru.monica.steam.navigation.SteamGuidesIssue17Test#publicGuideListOpensNativeReaderAndReturnsToList",
+    "takagi.ru.monica.steam.navigation.SteamGuidesIssue17Test#rateLimitedListShowsFailureAndRetryInsteadOfEmptyState",
+    "takagi.ru.monica.steam.navigation.SteamIssue17PagesTest#floatingM3eDockSelectsNewDestinationsAtLargeFont",
+    "takagi.ru.monica.steam.navigation.SteamIssue17PagesTest#m3eBlurSwitchReleasesActualDockBackdropAndLeavesLiquidGlassIndependent",
+    "takagi.ru.monica.steam.navigation.SteamIssue17PagesTest#meHubScrollsAndDispatchesEachDestination",
+    "takagi.ru.monica.steam.navigation.SteamIssue17PagesTest#meWithLocalAccountKeepsProfileAndWalletReachable",
+    "takagi.ru.monica.steam.navigation.SteamIssue17PagesTest#walletWithoutSessionKeepsBackAndLoginReachable",
+    "takagi.ru.monica.steam.navigation.SteamMainIssue17NavigationTest#customNewsAndActivityDockStillReachesSettingsAfterColdStart",
+    "takagi.ru.monica.steam.navigation.SteamMainIssue17NavigationTest#walletPredictiveBackCanCancelAndCommit",
+    "takagi.ru.monica.steam.navigation.SteamWalletIssue17Test#populatedWalletKeepsHistoryReadableAndReachable",
+    "takagi.ru.monica.steam.navigation.SteamWalletIssue17Test#switchingAccountCannotPublishDelayedPreviousWallet",
+    "takagi.ru.monica.steam.navigation.SteamWalletIssue17Test#unavailableHistoryKeepsKnownBalanceAndExplicitFailure"
+  ],
+  "packages": [
+    {
+      "package": "takagi.ru.monica.steamapp.issue17",
+      "sha256": "72b7667ed4b340b5061a2c94b84c8fb48c6b744f8627637b96fd83e40ddaaa4d",
+      "bytes": 91956104
+    },
+    {
+      "package": "takagi.ru.monica.steamapp.issue17.test",
+      "sha256": "cae884ff89b0027ebd792c099446deb80207450c0e101fcc67181e9962c30cbb",
+      "bytes": 2983060
+    }
+  ],
+  "sourceSha256": {
+    "app/src/androidTest/java/takagi/ru/monica/steam/navigation/SteamGuidesIssue17Test.kt": "26c181211e46c425f7e693a5d1314e378d51f94ea7b27c9a61e7188566ca9845",
+    "app/src/androidTest/java/takagi/ru/monica/steam/navigation/SteamIssue17PagesTest.kt": "1f5768d2970b7edddcff8fc64d073376ad6ae788f23dae942b524dc2863848fe",
+    "app/src/androidTest/java/takagi/ru/monica/steam/navigation/SteamMainIssue17NavigationTest.kt": "bd8011618aee9ebb458b0b08ea4d2efc39c6d24d3b360540d2dacf79d5d5a9e6",
+    "app/src/androidTest/java/takagi/ru/monica/steam/navigation/SteamWalletIssue17Test.kt": "2335cbdc4fea1ed450018ac0d2257c99177fff77f6691d1017f630b93e5bfcbd",
+    "app/src/debug/AndroidManifest.xml": "8d6e8a49b633e5f86100404a2e777e63d9ea42e8eb1fece821ad749ab49209e3",
+    "app/src/debug/java/takagi/ru/monica/steam/SteamComposeFixtureActivity.kt": "d42f1829aeee3b28c309911770bcd2e886cd480e66a73d83b48f20cde104aa18",
+    "app/src/main/java/takagi/ru/monica/steam/foundation/translation/SteamTranslateUi.kt": "8d306de969473a7a2cf09705cfa09cacd7bf38f690897f52ce6fd52d3d411197",
+    "app/src/main/java/takagi/ru/monica/steam/foundation/ui/SteamExpressiveKit.kt": "d7b94ac52dfc84279457bbe86397b0bcf23256d0843885d9b86eeee2bec398fb",
+    "app/src/main/java/takagi/ru/monica/steam/guides/ui/SteamGuidesScreen.kt": "050e70429dc28b27f5b8f0fc76193b960183496e563db94e96e6e0698e55255b",
+    "app/src/main/java/takagi/ru/monica/steam/me/ui/SteamMeScreen.kt": "4953d0203e506c682bb31b01a85054b104f647b7f0d2c13903fa4f45b557891d",
+    "app/src/main/java/takagi/ru/monica/steam/navigation/ui/SteamAdaptiveNavigationRail.kt": "33acb918f6ef1b4b37bbc82330caad390c0893aa6af29412fd191d2f508b57d8",
+    "app/src/main/java/takagi/ru/monica/steam/navigation/ui/SteamFixedBottomBar.kt": "56c005425ba66c78c446c47cafd7a5c92290ddaf7e74ff3372671b3f98a91684",
+    "app/src/main/java/takagi/ru/monica/steam/wallet/ui/SteamWalletScreen.kt": "ee3c41456997f97cd31ed61a5ddb24b0ca1b0ed43168abcbb286935d9018033c",
+    "app/src/test/java/takagi/ru/monica/steam/navigation/SteamFixedBottomBarGuardTest.kt": "58acef876517c518010b5bf0fa9846adf61fd1de430b51a45ee1ff0602808e55",
+    "app/src/androidTest/java/takagi/ru/monica/steam/navigation/SteamM3eTestTheme.kt": "a413cef93270e1178404e3b0b3c265358dbc7153877975a24051a670b5357e18",
+    "app/src/main/res/values/strings.xml": "c70160ec4e81fddb86c7c6c1fa80cf2bf5abac9ae7e2599ab78f1f5eb73226c4",
+    "app/src/main/res/values-zh/strings.xml": "b1b60b674902ca5d1f58166b668da6c1f94ff0d0c9034f55822abe80f7cb571b",
+    "app/src/main/res/values-ja/strings.xml": "18709046cee10d704a990dfa778f40f83c2cec5ad52d947b8fbc50cbd7c9f81e",
+    "app/src/main/res/values-ru/strings.xml": "55b32a07a3bba66262b61d77474285b514772e4ba3db4d3eda44047ee5d86800",
+    "app/src/main/res/values-vi/strings.xml": "6e087713e8a98cb55d9dad11a1a530812c51454c5d87f0b91046ae5d1cc1dacf"
+  },
+  "limits": [
+    "Synthetic data; no authenticated Steam account or write operation",
+    "Debug arm64 package on MuMu API35; no physical/OEM or Release/R8 validation",
+    "Composition-scoped locale/theme/font; full Activity navigation uses its configured theme",
+    "Final six variants use phone portrait and landscape; wider initial iterations retained separately"
+  ],
+  "priorFailuresRetained": true
+}

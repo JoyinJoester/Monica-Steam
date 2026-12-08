@@ -5661,7 +5661,7 @@
     <string name="steam_wallet_redeem_card">Redeem Gift Card</string>
     <string name="steam_wallet_add_funds">Add Funds</string>
     <string name="steam_wallet_official_history">Official Purchase History</string>
-    <string name="steam_wallet_session_required">Sign in to a Steam account with an active session to view live wallet balance and history.</string>
+    <string name="steam_wallet_session_required">Sign in to Steam to view your balance and transactions.</string>
     <string name="steam_wallet_load_failed">Could not load wallet data from Steam. Check your session or open the official Steam Wallet page.</string>
     <string name="steam_wallet_balance_after">Balance: %1$s</string>
     <string name="steam_wallet_balance_unavailable">Balance unavailable</string>
@@ -5679,7 +5679,7 @@
     <string name="steam_guides_sort_recent">Most Recent</string>
     <string name="steam_guides_sections_title">Contents</string>
     <string name="steam_guides_load_failed">Failed to load Steam guides.</string>
-    <string name="steam_guides_detail_failed">Could not load this guide natively. You can open it on Steam.</string>
+    <string name="steam_guides_detail_failed">Could not load this guide.</string>
     <string name="steam_guides_author_by">By %1$s</string>
     <string name="steam_guides_load_more">Load more guides</string>
     <string name="steam_page_settings_title">Page settings</string>

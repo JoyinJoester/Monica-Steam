@@ -1,9 +1,7 @@
 package takagi.ru.monica.steam.navigation
 
-import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -16,11 +14,19 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
-import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.flow.first
+import takagi.ru.monica.security.SecurityManager
+import takagi.ru.monica.steam.data.SteamDatabase
+import takagi.ru.monica.steam.data.SteamAccountRepository
+import takagi.ru.monica.steam.data.SteamAccountSourceRepository
+import takagi.ru.monica.steam.importer.SteamMaFilePayload
 import takagi.ru.monica.R
 import takagi.ru.monica.steam.SteamComposeFixtureActivity
 import takagi.ru.monica.steam.me.ui.SteamMeScreen
@@ -31,16 +37,17 @@ import takagi.ru.monica.steam.navigation.liquidglass.ui.LocalSteamGlassBackdrop
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassHost
 import takagi.ru.monica.steam.wallet.ui.SteamWalletScreen
 
-/** Exercises production pages in an isolated Android test user, with no Steam credentials. */
+/** Exercises production pages in the isolated task package, with no Steam credentials. */
 class SteamIssue17PagesTest {
     @get:Rule val compose = createAndroidComposeRule<SteamComposeFixtureActivity>()
+    @Before fun preparePage() { prepareM3eFixture(compose.activity) }
 
     @Test fun m3eBlurSwitchReleasesActualDockBackdropAndLeavesLiquidGlassIndependent() {
         var enabled by mutableStateOf(true)
         var style by mutableStateOf(SteamDockStyle.FIXED)
         var activeBackdrop: SteamLiquidGlassBackdrop? = null
         var recordedBackdrop: SteamLiquidGlassBackdrop? = null
-        compose.setContent { MaterialTheme {
+        compose.setContent { SteamM3eTestTheme {
             CompositionLocalProvider(LocalSteamM3eBlurEnabled provides enabled,
                 LocalSteamM3eFloatingDock provides true, LocalSteamDesignStyle provides style) {
                 SteamGlassHost(Modifier.fillMaxSize(), content = {}, overlay = {
@@ -69,7 +76,7 @@ class SteamIssue17PagesTest {
 
     @Test fun meHubScrollsAndDispatchesEachDestination() {
         var opened = ""
-        compose.setContent { MaterialTheme {
+        compose.setContent { SteamM3eTestTheme {
             SteamMeScreen(
                 onOpenWallet = { opened = "wallet" }, onOpenInventory = { opened = "inventory" },
                 onOpenMarket = { opened = "market" }, onOpenTradeOffers = { opened = "trades" },
@@ -108,7 +115,7 @@ class SteamIssue17PagesTest {
 
     @Test fun floatingM3eDockSelectsNewDestinationsAtLargeFont() {
         var selected by mutableStateOf(SteamDockTab.NEWS)
-        compose.setContent { MaterialTheme {
+        compose.setContent { SteamM3eTestTheme {
             CompositionLocalProvider(
                 LocalSteamM3eFloatingDock provides true,
                 LocalDensity provides Density(LocalDensity.current.density, 1.5f)
@@ -132,7 +139,7 @@ class SteamIssue17PagesTest {
 
     @Test fun walletWithoutSessionKeepsBackAndLoginReachable() {
         var back = 0
-        compose.setContent { MaterialTheme {
+        compose.setContent { SteamM3eTestTheme {
             SteamWalletScreen(onNavigateBack = { back++ })
         } }
         compose.onNodeWithContentDescription(text(R.string.back)).assertIsDisplayed().performClick()
@@ -140,16 +147,52 @@ class SteamIssue17PagesTest {
         capture("wallet-no-session")
     }
 
-    private fun text(id: Int) = compose.activity.getString(id)
+
+    @Test fun meWithLocalAccountKeepsProfileAndWalletReachable() = runBlocking {
+        val context = compose.activity
+        check(context.packageName.endsWith(".issue17"))
+        val security = SecurityManager(context)
+        if (!security.isMasterPasswordSet()) security.setMasterPassword("Synthetic-Issue17-Only-20261208")
+        val dao = SteamDatabase.getDatabase(context).steamAccountDao()
+        val previous = dao.getSelected()?.id
+        val repository = SteamAccountRepository(dao, security)
+        val steamId = "76561198000017888"
+        check(repository.getAccounts().none { it.steamId == steamId })
+        val chinese = InstrumentationRegistry.getArguments().getString("visualLocale") == "zh-CN"
+        val name = if (chinese) "周末一起玩游戏" else "Weekend explorer"
+        val id = repository.upsertFromMaFile(SteamMaFilePayload(
+            steamId, "offline-player", name, "", "", null, null, null,
+            null, null, null, "{}"))
+        try {
+            dao.selectAccount(id)
+            var opened = ""
+            compose.setContent { SteamM3eTestTheme {
+                SteamMeScreen(
+                    onOpenWallet = { opened = "wallet" }, onOpenInventory = {}, onOpenMarket = {},
+                    onOpenTradeOffers = {}, onOpenConfirmations = {}, onOpenNotifications = {},
+                    onOpenCommunity = {}, onOpenActivity = {}, onOpenNews = {},
+                    onOpenProfile = { opened = "profile" }, onOpenWishlist = {}, onOpenPointsShop = {},
+                    onOpenFreebies = {}, onOpenBackup = {}, onOpenSettings = {}, onAddSteamAccount = {}
+                )
+            } }
+            compose.waitUntil(10000) { compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
+            capture("me-local-account")
+            compose.onAllNodesWithText(text(R.string.steam_me_open_profile)).onFirst().performScrollTo().performClick()
+            assertEquals("profile", opened)
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text(R.string.steam_wallet_title)))
+            compose.onNodeWithText(text(R.string.steam_wallet_title)).performClick()
+            assertEquals("wallet", opened)
+        } finally {
+            dao.deleteById(id)
+            previous?.let { dao.selectAccount(it) }
+            withTimeout(5000) { SteamAccountSourceRepository.get(context).state.first { state -> state.accounts.none { it.id == id } } }
+        }
+    }
+
+    private fun text(id: Int) = m3eFixtureContext(compose.activity).getString(id)
 
     private fun capture(name: String) {
         compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.waitForIdleSync()
-        val bitmap = instrumentation.uiAutomation.takeScreenshot() ?: error("No screenshot")
-        val file = File(instrumentation.targetContext.filesDir, "issue17/$name.png")
-        file.parentFile!!.mkdirs()
-        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        bitmap.recycle()
+        captureM3ePage(name)
     }
 }

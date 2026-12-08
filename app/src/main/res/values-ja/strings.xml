@@ -3632,7 +3632,7 @@
     <string name="steam_wallet_redeem_card">ギフトコードを有効化</string>
     <string name="steam_wallet_add_funds">残高を追加</string>
     <string name="steam_wallet_official_history">公式の購入履歴</string>
-    <string name="steam_wallet_session_required">ウォレット残高と履歴を表示するには有効な Steam セッションでログインしてください。</string>
+    <string name="steam_wallet_session_required">残高と取引履歴を見るには Steam にログインしてください。</string>
     <string name="steam_wallet_load_failed">Steam からウォレット情報を取得できませんでした。セッションを確認するか公式ページを開いてください。</string>
     <string name="steam_wallet_balance_after">残高: %1$s</string>
     <string name="steam_wallet_balance_unavailable">残高を取得できません</string>
@@ -3650,7 +3650,7 @@
     <string name="steam_guides_sort_recent">新着</string>
     <string name="steam_guides_sections_title">目次</string>
     <string name="steam_guides_load_failed">Steam ガイドの読み込みに失敗しました。</string>
-    <string name="steam_guides_detail_failed">アプリ内でこのガイドを表示できませんでした。Steam で開けます。</string>
+    <string name="steam_guides_detail_failed">ガイドを読み込めませんでした。</string>
     <string name="steam_guides_author_by">作成者: %1$s</string>
     <string name="steam_guides_load_more">さらにガイドを読み込む</string>
     <string name="steam_page_settings_title">このページの設定</string>

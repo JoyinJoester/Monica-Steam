@@ -3,6 +3,9 @@ package takagi.ru.monica.steam.foundation.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -229,13 +232,14 @@ internal fun SteamExpressiveSectionHeader(
     badgeContentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     countText: String? = null,
     actionLabel: String? = null,
-    onAction: (() -> Unit)? = null
+    onAction: (() -> Unit)? = null,
+    horizontalPadding: Dp = 16.dp
 ) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = horizontalPadding, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -288,6 +292,104 @@ internal fun SteamExpressiveSectionHeader(
                     contentDescription = null,
                     modifier = Modifier.size(14.dp)
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Responsive pill-button row that wraps cleanly at large font scales instead
+ * of squeezing labels into multi-line capsules.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun SteamExpressiveActionRow(
+    modifier: Modifier = Modifier,
+    horizontalSpacing: Dp = 10.dp,
+    verticalSpacing: Dp = 8.dp,
+    content: @Composable () -> Unit
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
+        verticalArrangement = Arrangement.spacedBy(verticalSpacing)
+    ) {
+        content()
+    }
+}
+
+/**
+ * Tonal M3E inline banner for recoverable notices and pagination/network errors.
+ * Guarantees crisp foreground/container contrast in both light and dark themes.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SteamExpressiveInlineBanner(
+    icon: ImageVector,
+    message: String,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    isError: Boolean = false,
+    actions: (@Composable () -> Unit)? = null
+) {
+    val colors = MaterialTheme.colorScheme
+    val containerColor = if (isError) colors.errorContainer else colors.surfaceContainerHigh
+    val contentColor = if (isError) colors.onErrorContainer else colors.onSurface
+    val badgeBg = if (isError) colors.error.copy(alpha = 0.16f) else colors.primaryContainer
+    val badgeFg = if (isError) colors.onErrorContainer else colors.onPrimaryContainer
+
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = containerColor,
+        contentColor = contentColor,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(badgeBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = badgeFg,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    if (!title.isNullOrBlank()) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleSmallEmphasized,
+                            color = contentColor
+                        )
+                    }
+                    Text(
+                        text = message,
+                        style = if (title.isNullOrBlank()) {
+                            MaterialTheme.typography.bodyMediumEmphasized
+                        } else {
+                            MaterialTheme.typography.bodyMedium
+                        },
+                        color = if (title.isNullOrBlank()) contentColor else contentColor.copy(alpha = 0.88f)
+                    )
+                }
+            }
+            if (actions != null) {
+                actions()
             }
         }
     }

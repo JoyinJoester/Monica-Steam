@@ -6,7 +6,7 @@ import org.junit.Test
 
 class SteamFixedBottomBarGuardTest {
     @Test
-    fun fixedBarUsesMaterialNavigationBarWithLabelsAndInsets() {
+    fun fixedBarUsesConfiguredTabsWithMaterialLabelsAndInsets() {
         val component = projectFile(
             "app/src/main/java/takagi/ru/monica/steam/navigation/ui/SteamFixedBottomBar.kt"
         ).readText()
@@ -20,7 +20,7 @@ class SteamFixedBottomBarGuardTest {
         assertTrue(component.contains("NavigationBar("))
         assertTrue(component.contains("NavigationBarItem("))
         assertTrue(component.contains("alwaysShowLabel = true"))
-        assertTrue(component.contains("SteamDockTab.completeFixedOrder(order)"))
+        assertTrue(component.contains("SteamDockTab.normalizeActiveOrder(order)"))
         assertTrue(component.contains("TextOverflow.Ellipsis"))
         assertTrue(component.contains("rememberSteamWindowBottomInsets()"))
         assertTrue(component.contains("windowInsets = windowInsets"))

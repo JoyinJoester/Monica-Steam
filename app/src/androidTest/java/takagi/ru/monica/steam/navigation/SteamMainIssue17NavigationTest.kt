@@ -1,12 +1,10 @@
 package takagi.ru.monica.steam.navigation
 
-import android.graphics.Bitmap
 import androidx.activity.BackEventCompat
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
-import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -66,14 +64,14 @@ class SteamMainIssue17NavigationTest {
     @Test fun walletPredictiveBackCanCancelAndCommit() {
         launch(listOf(SteamDockTab.ME, SteamDockTab.NEWS))
         compose.waitUntil(15000) { compose.onAllNodesWithTag("steam-me-screen").fetchSemanticsNodes().isNotEmpty() }
-        val walletBanner = hasText(context.getString(R.string.steam_wallet_title)) and
-            hasText(context.getString(R.string.steam_me_open_wallet)) and hasClickAction()
+        capture("me-full-activity")
+        val walletBanner = hasText(context.getString(R.string.steam_wallet_title)) and hasClickAction()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(walletBanner)
         compose.onNode(walletBanner).assertIsDisplayed().performClick()
         compose.waitUntil(10000) {
-            compose.onAllNodesWithText(context.getString(R.string.steam_wallet_balance)).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText(context.getString(R.string.steam_wallet_session_required)).fetchSemanticsNodes().isNotEmpty()
         }
-        // The session prompt is below the fold in landscape; materialize it before asserting.
+        // The signed-out page now leads with its actionable session prompt.
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(context.getString(R.string.steam_wallet_session_required)))
         compose.onNodeWithText(context.getString(R.string.steam_wallet_session_required)).assertIsDisplayed()
         capture("wallet-before-back")
@@ -106,11 +104,6 @@ class SteamMainIssue17NavigationTest {
 
     private fun capture(name: String) {
         compose.waitForIdle()
-        instrumentation.waitForIdleSync()
-        val bitmap = instrumentation.uiAutomation.takeScreenshot() ?: error("No screenshot")
-        val file = File(context.filesDir, "issue17/$name.png")
-        file.parentFile!!.mkdirs()
-        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        bitmap.recycle()
+        captureM3ePage(name)
     }
 }

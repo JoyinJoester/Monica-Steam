@@ -5488,7 +5488,7 @@
     <string name="steam_wallet_redeem_card">兑换充值卡</string>
     <string name="steam_wallet_add_funds">钱包充值</string>
     <string name="steam_wallet_official_history">官方交易记录</string>
-    <string name="steam_wallet_session_required">请先登录具有有效会话的 Steam 账号，以查看实时钱包余额与交易记录。</string>
+    <string name="steam_wallet_session_required">登录 Steam 后查看余额与交易记录。</string>
     <string name="steam_wallet_load_failed">暂时无法从 Steam 获取钱包信息，请检查会话状态或直接打开官方钱包页面。</string>
     <string name="steam_wallet_balance_after">余额：%1$s</string>
     <string name="steam_wallet_balance_unavailable">暂未获取到余额</string>
@@ -5506,7 +5506,7 @@
     <string name="steam_guides_sort_recent">最新发布</string>
     <string name="steam_guides_sections_title">目录</string>
     <string name="steam_guides_load_failed">加载游戏指南失败。</string>
-    <string name="steam_guides_detail_failed">无法在应用内解析此指南，可在 Steam 页面中查看。</string>
+    <string name="steam_guides_detail_failed">指南加载失败。</string>
     <string name="steam_guides_author_by">作者：%1$s</string>
     <string name="steam_guides_load_more">加载更多指南</string>
     <string name="steam_page_settings_title">当前页面设置</string>

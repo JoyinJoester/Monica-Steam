@@ -3645,7 +3645,7 @@ Làm mới hoặc đồng bộ hóa cơ sở dữ liệu KeePass này, sau đó 
     <string name="steam_wallet_redeem_card">Nạp thẻ quà tặng</string>
     <string name="steam_wallet_add_funds">Nạp tiền vào ví</string>
     <string name="steam_wallet_official_history">Lịch sử mua hàng chính thức</string>
-    <string name="steam_wallet_session_required">Đăng nhập tài khoản Steam có phiên hợp lệ để xem số dư ví và lịch sử.</string>
+    <string name="steam_wallet_session_required">Đăng nhập Steam để xem số dư và giao dịch.</string>
     <string name="steam_wallet_load_failed">Không thể tải dữ liệu ví từ Steam. Kiểm tra phiên đăng nhập hoặc mở trang ví chính thức.</string>
     <string name="steam_wallet_balance_after">Số dư: %1$s</string>
     <string name="steam_wallet_balance_unavailable">Không có dữ liệu số dư</string>
@@ -3663,7 +3663,7 @@ Làm mới hoặc đồng bộ hóa cơ sở dữ liệu KeePass này, sau đó 
     <string name="steam_guides_sort_recent">Mới nhất</string>
     <string name="steam_guides_sections_title">Mục lục</string>
     <string name="steam_guides_load_failed">Không thể tải hướng dẫn Steam.</string>
-    <string name="steam_guides_detail_failed">Không thể đọc trực tiếp hướng dẫn này. Bạn có thể mở trên Steam.</string>
+    <string name="steam_guides_detail_failed">Không thể tải hướng dẫn này.</string>
     <string name="steam_guides_author_by">Tác giả: %1$s</string>
     <string name="steam_guides_load_more">Tải thêm hướng dẫn</string>
     <string name="steam_page_settings_title">Cài đặt trang này</string>
