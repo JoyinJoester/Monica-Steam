@@ -1,0 +1,119 @@
+{
+  "pr": "https://github.com/JoyinJoester/Monica-Steam/pull/18",
+  "head": "207bb9c1c29b4c5969e77a9a0db013c463d7b1bf",
+  "build": {
+    "exitCode": 0,
+    "seconds": 88.5595512
+  },
+  "counts": {
+    "tests": 55,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "name": "takagi.ru.monica.steam.library.SteamCurrencyExchangeServiceTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.219",
+      "cases": [
+        "rejectedOrMalformedPrimaryUsesValidPartialFallbackRates",
+        "invalidFallbackHostIsNeverContactedAndOriginalFailureIsPreserved",
+        "fallbackEndpointIsUsedWhenTheDefaultFails",
+        "defaultEndpointAnswersWithoutAskingTheFallback",
+        "disabledFallbackDoesNotSendASecondRequest",
+        "cancellationDoesNotStartFallbackOrHideFallbackCancellation",
+        "theDefaultEndpointErrorIsReportedWhenBothFail"
+      ]
+    },
+    {
+      "name": "takagi.ru.monica.steam.library.SteamLibraryModelsTest",
+      "tests": 48,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.167",
+      "cases": [
+        "ownedGamesUsesGetBecauseSteamRejectsPostForThisEndpoint",
+        "achievementProgressProtobufParsesPerfectCompletion",
+        "batchProgressConfirmsNoAchievementsAfterDetailRequestNetworkFailure",
+        "previouslyAttemptedUnchangedGameIsNotRetriedAutomatically",
+        "achievementDetailsUsePlayerServiceProtobufEndpoints",
+        "unavailableStorePriceRemainsUnpriced",
+        "loadedAchievementDetailsUpdatePerfectFilterMetadata",
+        "ownedGamesProtobufParsesPlaytimeFields",
+        "storeMetadataConfirmsNoAchievementsAfterAchievementNetworkFailure",
+        "missingAchievementSchemaIsTreatedAsNoAchievements",
+        "achievementProgressSeparatesUnlockedAndLocked",
+        "interruptedFirstAchievementSyncOnlyRetriesGamesWithoutSavedProgress",
+        "freshLibraryKeepsCachedRegionalPricesThatBulkRefreshDoesNotFetch",
+        "southAsiaPricingCountriesShareOneDisplayRegion",
+        "declaredGamesWithoutGameMessagesAreRejectedInsteadOfCachedAsEmpty",
+        "achievementRequestUsesUnpackedAppIdsRequiredBySteam",
+        "familyRequestFailureKeepsCachedSharedGamesOffline",
+        "summaryCountsPlaytimeAndOnlyPricedGamesInEstimate",
+        "emptyAchievementDefinitionsSkipUserAchievementRequest",
+        "firstAchievementProgressSyncRequestsTheEntireLibrary",
+        "regionalPriceLookupReturnsRequestedCountriesWithLocalCurrencies",
+        "currencyExchangePayloadParsesCnyBasedRates",
+        "cachedReplacementValueCurrencyUsesPriceThenRegionWithoutCnyDefault",
+        "oldEncryptedSnapshotPayloadStillDecodesWithDashboardDefaults",
+        "failedStoreBatchKeepsCachedHeaderAndPriceForOfflineDisplay",
+        "ownedGamesAuthenticationFailureDoesNotUseNetworkFallback",
+        "achievementSummaryCalculatesProgressAndPerfectState",
+        "accountRegionResolutionPrefersSteamThenCacheThenDevice",
+        "replacementValueRequestsAndWidgetCurrencyAreNotFixedToChina",
+        "achievementSummaryOnlyShowsKnownGamesWithAchievements",
+        "profileAchievementRequestUsesUnpackedAppIdsRequiredBySteam",
+        "achievementProgressSyncKeepsSuccessfulBatchesWhenOneBatchFails",
+        "inventoryFailureKeepsPreviousCountWhileFreshGamesReplaceLibrary",
+        "missingStoreOriginalPriceFallsBackToFinalPrice",
+        "laterAchievementProgressSyncOnlyRequestsGamesWithMorePlaytime",
+        "protobufAchievementDefinitionsMergeWithUserUnlockStatus",
+        "storeBrowseUsesOneGetAndReturnsLocalizedHeaderAndOriginalCnPrice",
+        "knownGameWithoutAchievementsSkipsAchievementRequests",
+        "unauthorizedOwnedGamesResponseRequiresFreshSteamSession",
+        "regionalPricesConvertToCnyAndKeepChinaFirstThenSortByConvertedPrice",
+        "achievementProgressSyncRetriesTransportFailureThroughSystemDns",
+        "ownedGamesTransportFailureRetriesThroughSystemDnsClient",
+        "exchangeFailureKeepsPreviousCnyConversion",
+        "achievementProgressSyncUsesHundredGamePostBatches",
+        "privateAchievementsAreNotTreatedAsEmptyGame",
+        "freshInventorySummaryReplacesCachedInventoryCount",
+        "familyGamesRemainAvailableWithoutInflatingOwnedCountOrAccountValue",
+        "manualAchievementProgressSyncAlwaysRequestsTheEntireLibrary"
+      ]
+    }
+  ],
+  "sources": {
+    "app/src/main/java/takagi/ru/monica/steam/library/SteamCurrencyExchangeService.kt": "42ff55e0911b9d578f86e3bc3d88a8a71bf2c79f8a64f735b21cd5969c3039e0",
+    "app/src/test/java/takagi/ru/monica/steam/library/SteamCurrencyExchangeServiceTest.kt": "23e25e159b9d4fe10506f70f8320b2de577dcc0cf6fda22d702c9988c1bc3fb9"
+  },
+  "publicSmoke": {
+    "at": "2026-12-08T18:02:59.082151",
+    "results": [
+      {
+        "url": "https://open.er-api.com/v6/latest/CNY",
+        "http": 200,
+        "result": "success",
+        "base": "CNY",
+        "currencies": 166,
+        "updated": 1796688151,
+        "validPositiveRates": true
+      },
+      {
+        "url": "https://allratestoday.com/api/open/latest/CNY",
+        "http": 200,
+        "result": "success",
+        "base": "CNY",
+        "currencies": 30,
+        "updated": 1796655600,
+        "validPositiveRates": true
+      }
+    ]
+  },
+  "note": "Two matching suites executed; the requested SteamLibraryValuationSummaryTest filter matches no class and contributes no claimed tests."
+}

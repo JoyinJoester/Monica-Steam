@@ -2,6 +2,8 @@
 
 ## 中文
 
+- [PR #18](https://github.com/JoyinJoester/Monica-Steam/pull/18)：人民币参考汇率主源不可用时尝试备用源；主源成功不额外请求，取消不触发回退，两源失败保留原错误。备用源仅覆盖部分参考币种，缺失币种保留原价。
+
 - [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17)：新增“我的”和应用内钱包、游戏指南，将社区、库存、市场、交易及账号入口集中组织；Dock 可选新闻、通知、确认、愿望单、库存、资料、好友动态及社区等目的地，并保持自定义导航后的设置入口。
 - [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17)：库存增加分类与高级标签筛选、全选当前已加载且符合筛选的可出售物品；批量出售支持逐项/全部刷新及折叠列表。缺少所选定价数据时要求刷新或手工价格，不静默替换价格方式，刷新中禁止提交。
 - [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17)：新增 Google、MyMemory（英语源文）和 Lingva 翻译选择与原文切换，覆盖简介、评测、指南和库存/创意工坊分类。服务失败保留原文；钱包未知币种、交易历史不可用与指南限流均保留明确状态。
@@ -123,6 +125,8 @@
 - 确认列表明确返回会话失效时，更新账号会话并最多重试读取一次；失败提示提供重新登录指引，不再将刷新失败显示为“暂无待确认项目”。
 
 ## English
+
+- [PR #18](https://github.com/JoyinJoester/Monica-Steam/pull/18): Try a secondary CNY reference-rate provider when the primary fails. Successful primary requests make no extra call, cancellation is preserved, and a double failure keeps the original error. The fallback covers only a subset of currencies; unavailable conversions retain the original price.
 
 - [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17): Add Me, an in-app wallet and game guides; group community, inventory, market, trades and account destinations. Custom Dock choices include news, notifications, confirmations, wishlist, inventory, profile, activity and community, while keeping Settings reachable.
 - [Issue #17](https://github.com/JoyinJoester/Monica-Steam/issues/17): Add inventory categories, advanced tags and selection of all currently loaded, filtered marketable items. Batch selling has individual/all price refresh and a collapsible selection. Missing prices require refresh or a manual override; the selected pricing mode is never silently substituted, and refresh blocks submission.
