@@ -2,7 +2,7 @@
 
 Request: [#17 — 一些建议](https://github.com/JoyinJoester/Monica-Steam/issues/17).
 
-Implementation and verification are being finalized on `main`. This report is not yet a passing build or device-test claim.
+Implementation is complete on `main`. Final evidence and limitations are recorded in [the validation report](issue17-311.md) and its accompanying results/coverage files.
 
 ## Behavior
 
@@ -21,7 +21,7 @@ Wallet and sale tests use offline synthetic data. No real Steam wallet, inventor
 
 ## Validation
 
-Pending final build, targeted JVM regressions and MuMu API 35 device tests. The device fixture uses a distinct `.issue17` package and an owned secondary Android user. Normal Release/R8, physical devices, other Android versions and real authenticated Steam account flows are outside the current test scope.
+Final main/test build and 108 targeted JVM tests passed. The final MuMu API 35 run passed all 31 device tests, including full-Activity predictive back, guides and inventory selection. The device fixture used a distinct `.issue17` package in pre-existing owner0 after guest instrumentation was denied; the unused task-created guest13 and both emulator installations were removed. Normal Release/R8, physical devices, other Android versions and real authenticated Steam account flows are outside the current test scope.
 
 ## Git and retained evidence
 
