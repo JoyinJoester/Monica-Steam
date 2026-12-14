@@ -7,12 +7,12 @@ import takagi.ru.monica.steam.network.SteamConfirmation
 import takagi.ru.monica.steam.market.SteamInventoryItem
 import takagi.ru.monica.steam.market.SteamInventoryItemStack
 import takagi.ru.monica.steam.market.SteamMarketListing
-import takagi.ru.monica.steam.token.domain.filterSteamAccounts
+import takagi.ru.monica.steam.data.filterSteamAccounts
 import takagi.ru.monica.steam.token.domain.filterSteamConfirmations
 import takagi.ru.monica.steam.token.domain.filterSteamInventoryStacks
 import takagi.ru.monica.steam.token.domain.filterSteamMarketListings
 import takagi.ru.monica.steam.token.domain.filterSteamTradeOffers
-import takagi.ru.monica.steam.token.domain.sortSteamAccountsForDisplay
+import takagi.ru.monica.steam.data.sortSteamAccountsForDisplay
 import takagi.ru.monica.steam.token.domain.steamCommunityLanguage
 import takagi.ru.monica.steam.trade.SteamTradeOffer
 import takagi.ru.monica.steam.trade.SteamTradeOfferDirection
@@ -40,6 +40,14 @@ class SteamSearchFiltersTest {
         createdAt = 0L,
         updatedAt = 0L
     )
+
+    @Test
+    fun accountSearchIncludesOrganizationMetadata() {
+        val saved = account.copy(groupName = "Games", note = "Summer", tags = listOf("Trade"))
+        listOf("game", "SUMMER", "trade").forEach { query ->
+            assertEquals(listOf(saved), filterSteamAccounts(listOf(saved), query))
+        }
+    }
 
     @Test
     fun accountSearchCoversNameDisplayNameAndSteamId() {
@@ -76,7 +84,7 @@ class SteamSearchFiltersTest {
     }
 
     @Test
-    fun accountOrderingUsesManualOrderAndIgnoresLegacyPinnedMetadata() {
+    fun accountOrderingKeepsManualOrderWithinPinnedAndRegularGroups() {
         val accounts = listOf(
             account.copy(id = 3L, sortOrder = 2, pinned = true),
             account.copy(id = 2L, sortOrder = 0, pinned = false),
@@ -84,7 +92,7 @@ class SteamSearchFiltersTest {
         )
 
         assertEquals(
-            listOf(1L, 2L, 3L),
+            listOf(1L, 3L, 2L),
             sortSteamAccountsForDisplay(accounts).map(SteamAccount::id)
         )
     }

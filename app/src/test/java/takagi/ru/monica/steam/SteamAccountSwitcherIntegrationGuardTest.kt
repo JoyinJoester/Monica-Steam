@@ -25,17 +25,17 @@ class SteamAccountSwitcherIntegrationGuardTest {
             "app/src/main/java/takagi/ru/monica/steam/store/freebie/ui/SteamFreebieScreen.kt",
             "app/src/main/java/takagi/ru/monica/steam/store/ui/SteamStoreScreen.kt"
         ).map { projectFile(it).readText() }
-        val addAccountCard = switcher.substringAfter("private fun SteamSwitcherAddAccountCard(")
+        val addAccountCard = switcher.substringAfter("SteamSheetFooter {").substringBefore("private fun SteamSwitcherAccountCard(")
 
         assertTrue(switcher.contains("onAddAccount: () -> Unit"))
         assertTrue(switcher.contains("SteamSwitcherAccountCard("))
-        assertTrue(switcher.contains("SteamSwitcherAddAccountCard("))
+        assertTrue(switcher.contains("SteamSheetFooter {"))
         assertTrue(switcher.contains("private fun SteamSwitcherCard("))
         assertTrue(addAccountCard.contains("Icons.Default.PersonAdd"))
         assertTrue(addAccountCard.contains("R.string.steam_add_account_title"))
-        assertTrue(addAccountCard.contains("R.string.steam_add_account_switcher_summary"))
-        assertTrue(switcher.contains("heightIn(min = 72.dp)"))
-        assertTrue(switcher.contains("RoundedCornerShape(18.dp)"))
+        assertTrue(switcher.contains("filterSteamAccounts(accounts, query)"))
+        assertTrue(switcher.contains("heightIn(min = 80.dp)"))
+        assertTrue(switcher.contains("steamSheetRowShape(index, visibleAccounts.size)"))
         assertFalse(addAccountCard.contains("ListItem("))
         assertTrue(switcher.indexOf("onDismiss()") < switcher.lastIndexOf("onAddAccount()"))
         switcherHosts.forEach { source ->
@@ -44,13 +44,13 @@ class SteamAccountSwitcherIntegrationGuardTest {
         }
 
         assertTrue(token.contains("openAddAccountOnEntry: Boolean = false"))
-        assertTrue(token.contains("LaunchedEffect(openAddAccountOnEntry)"))
+        assertTrue(token.contains("LaunchedEffect(openAddAccountOnEntry, pageActive)"))
         assertTrue(token.contains("onAddAccountEntryConsumed()"))
         assertTrue(activity.contains("pendingAddSteamAccount"))
         assertTrue(activity.contains("openAddAccountOnEntry = pendingAddSteamAccount"))
         assertTrue(activity.contains("onAddAccountEntryConsumed = {"))
         assertEquals(
-            4,
+            8,
             Regex("onAddSteamAccount = ::openSteamAccountAddition")
                 .findAll(activity)
                 .count()

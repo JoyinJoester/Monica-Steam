@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpOffset
 import takagi.ru.monica.R
 import takagi.ru.monica.steam.foundation.ui.LocalSteamUiChromeDensity
+import takagi.ru.monica.steam.navigation.liquidglass.ui.LocalSteamPopupBackdrop
+import takagi.ru.monica.steam.navigation.liquidglass.ui.steamGlassSupported
 
 internal val PasswordTopActionsMenuOffset = DpOffset(x = 48.dp, y = 6.dp)
 private val PasswordTopActionsMenuShape = RoundedCornerShape(20.dp)
@@ -49,12 +51,15 @@ internal fun MonicaTopActionsDropdownMenu(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (!expanded) return
     val menuDensity = LocalSteamUiChromeDensity.current ?: LocalDensity.current
 
     CompositionLocalProvider(
         LocalDensity provides menuDensity
     ) {
+        if (LocalSteamPopupBackdrop.current == null || !steamGlassSupported()) {
+            TopActionsMenuPopup(expanded, onDismissRequest, modifier, content = content)
+            return@CompositionLocalProvider
+        }
         MaterialTheme(
             shapes = MaterialTheme.shapes.copy(
                 extraSmall = RoundedCornerShape(20.dp),

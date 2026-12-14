@@ -10,14 +10,17 @@ class ExpressiveTopBarSearchBackGuardTest {
         val source = projectFile(
             "app/src/main/java/takagi/ru/monica/ui/components/ExpressiveTopBar.kt"
         ).readText()
+        val close = source.substringAfter("fun closeSearch() {").substringBefore("BackHandler(enabled")
         val handler = source
-            .substringAfter("BackHandler(enabled = isSearchExpanded)")
-            .substringBefore("// 动画状态")
+            .substringAfter("BackHandler(enabled = isSearchExpanded && windowFocused && searchBackEnabled)")
+            .substringBefore("val searchInteractionSource")
 
-        assertTrue(source.contains("import androidx.activity.compose.BackHandler"))
-        assertTrue(handler.contains("onSearchExpandedChange(false)"))
-        assertTrue(handler.contains("onSearchQueryChange(\"\")"))
-        assertTrue(handler.contains("focusManager.clearFocus()"))
+        assertTrue(handler.contains("if (imeVisible)"))
+        assertTrue(handler.contains("keyboardController?.hide()"))
+        assertTrue(handler.contains("closeSearch()"))
+        assertTrue(close.contains("onSearchExpandedChange(false)"))
+        assertTrue(close.contains("onSearchQueryChange(\"\")"))
+        assertTrue(close.contains("focusManager.clearFocus(force = true)"))
     }
 
     private fun projectFile(path: String): File {

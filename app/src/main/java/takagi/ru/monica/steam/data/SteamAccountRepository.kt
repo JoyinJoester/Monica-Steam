@@ -9,6 +9,17 @@ import takagi.ru.monica.steam.session.SteamTemporaryAccounts
 import takagi.ru.monica.security.SecurityManager
 import takagi.ru.monica.steam.importer.SteamMaFilePayload
 
+data class SteamAccountOrganization(
+    val group: String,
+    val tags: List<String>,
+    val note: String,
+    val pinned: Boolean
+)
+
+internal data class SteamAccountRevision(val id: Long, val createdAt: Long, val updatedAt: Long)
+
+internal data class SteamExportChoice(val revision: SteamAccountRevision, val label: String)
+
 class SteamAccountRepository(
     private val dao: SteamAccountDao,
     private val securityManager: SecurityManager,
@@ -28,6 +39,23 @@ class SteamAccountRepository(
         val saved = dao.getAccounts().map(::decryptEntity)
         val temporary = temporaryAccounts.accounts.value
         return saved.map { if (temporary.any { account -> account.selected }) it.copy(selected = false) else it } + temporary
+    }
+
+    internal suspend fun exportChoices(): List<SteamExportChoice> = dao.getAccounts().map { row ->
+        val name = decrypt(row.displayName).orEmpty().ifBlank { decrypt(row.accountName).orEmpty() }
+        SteamExportChoice(
+            SteamAccountRevision(row.id, row.createdAt, row.updatedAt),
+            listOf(name, decrypt(row.steamId).orEmpty()).filter(String::isNotBlank).distinct().joinToString(" · ")
+        )
+    }
+
+    internal suspend fun exportAccounts(selection: Set<SteamAccountRevision>?): List<SteamAccount>? {
+        val saved = dao.getAccounts()
+        if (selection == null) return saved.map(::decryptEntity)
+        require(selection.isNotEmpty())
+        val selected = saved.filter { SteamAccountRevision(it.id, it.createdAt, it.updatedAt) in selection }
+        if (selected.size != selection.size) return null
+        return selected.map(::decryptEntity)
     }
 
     suspend fun getAccount(id: Long): SteamAccount? = temporaryAccounts.get(id) ?: dao.getById(id)?.let(::decryptEntity)
@@ -78,6 +106,21 @@ class SteamAccountRepository(
         }
         if (shouldSelect) dao.selectAccount(id)
         return id
+    }
+
+    suspend fun updateOrganization(account: SteamAccount, displayName: String, edit: SteamAccountOrganization) {
+        require(!account.isTemporary)
+        val updated = dao.updateOrganization(
+            id = account.id,
+            createdAt = account.createdAt,
+            displayName = encrypt(displayName.trim().ifBlank { account.accountName.ifBlank { account.steamId } }),
+            groupName = edit.group.trim().takeIf { it.isNotEmpty() }?.let(::encrypt),
+            tagsJson = encrypt(SteamAccountTags.encode(edit.tags)),
+            note = encrypt(edit.note.trim()),
+            pinned = edit.pinned,
+            updatedAt = System.currentTimeMillis()
+        )
+        check(updated == 1)
     }
 
     suspend fun updateDisplayName(id: Long, displayName: String) {

@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import takagi.ru.monica.ui.LocalHapticFeedbackEnabled
 import takagi.ru.monica.util.VibrationPatterns
 
 /**
@@ -50,7 +51,9 @@ import takagi.ru.monica.util.VibrationPatterns
  */
 class HapticFeedbackHelper(
     private val context: Context,
-    private val view: View? = null
+    private val view: View? = null,
+    private val enabled: Boolean = true,
+    private val strength: Int = 1
 ) {
     
     private val vibrator: Vibrator? by lazy {
@@ -64,12 +67,30 @@ class HapticFeedbackHelper(
     }
     
     /**
-     * 检查设备是否支持触觉反馈
+     * 检查触觉反馈当前是否可用：设备支持且用户未在设置中关闭。
      */
     val isAvailable: Boolean
-        get() = vibrator?.hasVibrator() == true
+        get() = enabled && vibrator?.hasVibrator() == true
+
+    /**
+     * View 层触觉反馈出口。与振动出口共用同一开关，
+     * 否则 API 30+ 的 performHapticFeedback 路径会绕过设置继续触发。
+     */
+    private fun performViewHaptic(constant: Int): Boolean {
+        if (!enabled) return true
+        val target = view ?: return false
+        target.performHapticFeedback(constant)
+        return true
+    }
     
     // ==================== 标准触觉反馈 ====================
+
+    /** App-controlled feedback uses the same supported light/strong effects for all interactions. */
+    fun performSliderTick(): InteractionHapticResult = dispatchInteractionHaptic(
+        enabled, strength, AndroidInteractionHapticDevice(context, view))
+
+    fun performSwitchToggle(): InteractionHapticResult = dispatchInteractionHaptic(
+        enabled, strength, AndroidInteractionHapticDevice(context, view))
     
     /**
      * 轻量点击反馈
@@ -81,22 +102,56 @@ class HapticFeedbackHelper(
      * - 列表项点击
      */
     fun performLightClick() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            view?.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        performSliderTick()
+    }
+
+    /**
+     * 下拉手势达到操作阈值时的反馈。
+     *
+     * 直接使用振动器，确保在不响应 View 层 CLOCK_TICK 的设备上，
+     * Steam 下拉搜索仍与其他列表页面保持一致的触觉反馈。
+     */
+    fun performPullThreshold(isSyncStage: Boolean = false) {
+        if (!isAvailable) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (isSyncStage && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                vibrator?.vibrate(
+                    VibrationEffect.createPredefined(VibrationEffect.EFFECT_DOUBLE_CLICK)
+                )
+            } else {
+                vibrator?.vibrate(
+                    VibrationEffect.createWaveform(VibrationPatterns.TICK, -1)
+                )
+            }
         } else {
-            performCustomVibration(10)  // 10ms 短震动
+            @Suppress("DEPRECATION")
+            vibrator?.vibrate(if (isSyncStage) 36 else 20)
         }
     }
 
-    fun performPullThreshold() {
+    /**
+     * 验证器倒计时临近到期时的提示。
+     *
+     * 与下拉阈值一样直接走振动器：部分设备不响应 View 层 CLOCK_TICK，
+     * 而倒计时提示需要在列表无焦点时也能触发。
+     */
+    fun performCountdownTick() {
+        if (!isAvailable) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            vibrator?.vibrate(
-                VibrationEffect.createWaveform(VibrationPatterns.TICK, -1)
-            )
+            vibrator?.vibrate(VibrationEffect.createWaveform(VibrationPatterns.TICK, -1))
         } else {
             @Suppress("DEPRECATION")
-            vibrator?.vibrate(20)
+            vibrator?.vibrate(VibrationPatterns.TICK, -1)
         }
+    }
+
+    /**
+     * 中断正在进行的振动。
+     *
+     * 不经过 [isAvailable]：开关关闭后仍需要能停下已经开始的振动。
+     */
+    fun cancel() {
+        vibrator?.cancel()
     }
     
     /**
@@ -108,8 +163,9 @@ class HapticFeedbackHelper(
      * - Tab 切换
      */
     fun performClick() {
-        view?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            ?: performCustomVibration(20)  // 20ms 震动
+        if (!performViewHaptic(HapticFeedbackConstants.KEYBOARD_TAP)) {
+            performCustomVibration(20)  // 20ms 震动
+        }
     }
     
     /**
@@ -121,8 +177,9 @@ class HapticFeedbackHelper(
      * - 上下文菜单打开
      */
     fun performLongPress() {
-        view?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            ?: performCustomVibration(50)  // 50ms 震动
+        if (!performViewHaptic(HapticFeedbackConstants.LONG_PRESS)) {
+            performCustomVibration(50)  // 50ms 震动
+        }
     }
     
     // ==================== 状态反馈 ====================
@@ -138,6 +195,7 @@ class HapticFeedbackHelper(
      * 震动模式：短-停-短 (表示肯定)
      */
     fun performSuccess() {
+        if (!isAvailable) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val effect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
             vibrator?.vibrate(effect)
@@ -160,6 +218,7 @@ class HapticFeedbackHelper(
      * 震动模式：长震 (表示警告)
      */
     fun performWarning() {
+        if (!isAvailable) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val effect = VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)
             vibrator?.vibrate(effect)
@@ -180,7 +239,7 @@ class HapticFeedbackHelper(
      */
     fun performError() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            view?.performHapticFeedback(HapticFeedbackConstants.REJECT)
+            performViewHaptic(HapticFeedbackConstants.REJECT)
         } else {
             performCustomVibration(
                 pattern = longArrayOf(0, 30, 30, 30, 30, 30),  // 短-短-短
@@ -199,7 +258,7 @@ class HapticFeedbackHelper(
      */
     fun performReject() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            view?.performHapticFeedback(HapticFeedbackConstants.REJECT)
+            performViewHaptic(HapticFeedbackConstants.REJECT)
         } else {
             performCustomVibration(100)  // 100ms 拒绝震动
         }
@@ -217,6 +276,7 @@ class HapticFeedbackHelper(
      * 震动模式：渐强震动
      */
     fun performBiometricSuccess() {
+        if (!isAvailable) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val effect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 VibrationEffect.createPredefined(VibrationEffect.EFFECT_DOUBLE_CLICK)
@@ -257,7 +317,7 @@ class HapticFeedbackHelper(
      */
     fun performSwipe() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            view?.performHapticFeedback(HapticFeedbackConstants.GESTURE_START)
+            performViewHaptic(HapticFeedbackConstants.GESTURE_START)
         } else {
             performCustomVibration(15)  // 15ms 轻微震动
         }
@@ -272,7 +332,7 @@ class HapticFeedbackHelper(
      */
     fun performRefresh() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            view?.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            performViewHaptic(HapticFeedbackConstants.CONFIRM)
         } else {
             performCustomVibration(25)  // 25ms 震动
         }
@@ -331,6 +391,16 @@ class HapticFeedbackHelper(
     }
 }
 
+/** Run feedback for an accepted UI click, using the host's current settings. */
+@Composable
+internal fun hapticClick(onClick: () -> Unit): () -> Unit {
+    val feedback = rememberHapticFeedback()
+    return {
+        feedback.performLightClick()
+        onClick()
+    }
+}
+
 /**
  * Compose 辅助函数：记住触觉反馈实例
  * 
@@ -340,8 +410,10 @@ class HapticFeedbackHelper(
 fun rememberHapticFeedback(): HapticFeedbackHelper {
     val context = LocalContext.current
     val view = LocalView.current
+    val enabled = LocalHapticFeedbackEnabled.current
     
-    return remember(context, view) {
-        HapticFeedbackHelper(context, view)
+    val strength = takagi.ru.monica.ui.LocalHapticFeedbackStrength.current
+    return remember(context, view, enabled, strength) {
+        HapticFeedbackHelper(context, view, enabled, strength)
     }
 }

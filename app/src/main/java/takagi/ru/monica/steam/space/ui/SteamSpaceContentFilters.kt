@@ -1,11 +1,12 @@
 package takagi.ru.monica.steam.space.ui
 
+import takagi.ru.monica.ui.haptic.hapticSwitchToggleable
+import takagi.ru.monica.ui.haptic.MonicaSwitch as Switch
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassModalBottomSheet as ModalBottomSheet
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -71,7 +72,7 @@ internal fun SteamSpaceContentFilters(
                         bottomEnd = if (index == contentKinds.lastIndex) 28.dp else 6.dp
                     ), color = MaterialTheme.colorScheme.surfaceContainer) {
                         Row(Modifier.fillMaxWidth().testTag("steam-space-kind-${kind.name}")
-                            .toggleable(value = visible, enabled = !saving, role = Role.Switch,
+                            .hapticSwitchToggleable(value = visible, enabled = !saving, role = Role.Switch,
                                 onValueChange = { onSetKindVisible(kind, it) })
                             .heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {

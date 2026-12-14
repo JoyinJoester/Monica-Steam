@@ -10,15 +10,11 @@ class SteamLoginOnlyCodeCrashTest {
         val source = projectFile(
             "app/src/main/java/takagi/ru/monica/steam/token/presentation/SteamViewModel.kt"
         ).readText()
-        val updateForAccounts = source
-            .substringAfter("private fun updateForAccounts(")
-            .substringBefore("private fun updateCodeTick(")
-        val updateCodeTick = source
-            .substringAfter("private fun updateCodeTick(")
-            .substringBefore("private fun secondsRemaining(")
-
-        assertTrue(updateForAccounts.contains("takeIf { it.hasAuthenticatorCode }"))
-        assertTrue(updateCodeTick.contains("takeIf { it.hasAuthenticatorCode }"))
+        val screen = projectFile(
+            "app/src/main/java/takagi/ru/monica/steam/token/ui/SteamScreen.kt"
+        ).readText()
+        assertTrue(!source.contains("SteamTotp.generateAuthCode("))
+        assertTrue(screen.contains("uiState.accounts.filter { it.hasAuthenticatorCode }"))
     }
 
     private fun projectFile(path: String): File {

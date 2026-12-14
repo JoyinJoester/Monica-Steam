@@ -1,6 +1,10 @@
 package takagi.ru.monica.ui.components
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material3.*
@@ -146,10 +150,60 @@ fun PasswordVerificationContent(
         }
     }
     
+    val canSubmit = disablePasswordVerification ||
+        (if (internalIsConfirming) confirmPassword else masterPassword).isNotEmpty()
+    fun submit() {
+        if (!canSubmit) return
+        // 如果已存在主密码且关闭了密码验证,直接通过
+        if (!isFirstTime && disablePasswordVerification) {
+            completeAuthentication()
+            return
+        }
+
+        if (isFirstTime) {
+            // 首次设置密码
+            if (!internalIsConfirming) {
+                // 第一次输入，要求确认
+                internalIsConfirming = true
+            } else {
+                // 确认密码
+                if (!MasterPasswordPolicy.meetsMinLength(masterPassword)) {
+                    errorMessage = context.getString(R.string.password_too_short)
+                    confirmPassword = ""
+                    internalIsConfirming = false
+                    return
+                }
+                if (masterPassword != confirmPassword) {
+                    errorMessage = context.getString(R.string.error_passwords_not_match)
+                    confirmPassword = ""
+                    internalIsConfirming = false
+                    return
+                }
+                try {
+                    onSetPassword(masterPassword)
+                    completeAuthentication()
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    errorMessage = context.getString(R.string.steam_master_password_setup_failed)
+                }
+            }
+        } else {
+            // 验证密码
+            if (onVerifyPassword(masterPassword)) {
+                completeAuthentication()
+            } else {
+                errorMessage = context.getString(R.string.error_invalid_password)
+            }
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -202,6 +256,8 @@ fun PasswordVerificationContent(
         
         // Master Password Field
         MasterPasswordTextField(
+            imeAction = if (isFirstTime && !internalIsConfirming) ImeAction.Next else ImeAction.Done,
+            keyboardActions = KeyboardActions(onNext = { submit() }, onDone = { submit() }),
             value = if (internalIsConfirming) confirmPassword else masterPassword,
             onValueChange = { input ->
                 if (internalIsConfirming) {
@@ -247,53 +303,9 @@ fun PasswordVerificationContent(
         
         // Login/Setup Button
         Button(
-            onClick = {
-                // 如果已存在主密码且关闭了密码验证,直接通过
-                if (!isFirstTime && disablePasswordVerification) {
-                    completeAuthentication()
-                    return@Button
-                }
-                
-                if (isFirstTime) {
-                    // 首次设置密码
-                    if (!internalIsConfirming) {
-                        // 第一次输入，要求确认
-                        internalIsConfirming = true
-                    } else {
-                        // 确认密码
-                        if (!MasterPasswordPolicy.meetsMinLength(masterPassword)) {
-                            errorMessage = context.getString(R.string.password_too_short)
-                            confirmPassword = ""
-                            internalIsConfirming = false
-                            return@Button
-                        }
-                        if (masterPassword != confirmPassword) {
-                            errorMessage = context.getString(R.string.error_passwords_not_match)
-                            confirmPassword = ""
-                            internalIsConfirming = false
-                            return@Button
-                        }
-                        try {
-                            onSetPassword(masterPassword)
-                            completeAuthentication()
-                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            errorMessage = context.getString(R.string.steam_master_password_setup_failed)
-                        }
-                    }
-                } else {
-                    // 验证密码
-                    if (onVerifyPassword(masterPassword)) {
-                        completeAuthentication()
-                    } else {
-                        errorMessage = context.getString(R.string.error_invalid_password)
-                    }
-                }
-            },
+            onClick = ::submit,
             modifier = Modifier.fillMaxWidth(),
-            enabled = disablePasswordVerification ||
-                (if (internalIsConfirming) confirmPassword else masterPassword).isNotEmpty()
+            enabled = canSubmit
         ) {
             Text(
                 text = when {

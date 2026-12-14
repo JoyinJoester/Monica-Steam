@@ -127,7 +127,6 @@ import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -172,6 +171,11 @@ import takagi.ru.monica.steam.confirmations.SteamConfirmationRiskLevel
 import takagi.ru.monica.steam.confirmations.SteamConfirmationKind
 import takagi.ru.monica.steam.confirmations.SteamConfirmationKindClassifier
 import takagi.ru.monica.steam.data.SteamAccount
+import takagi.ru.monica.steam.data.filterSteamAccounts
+import takagi.ru.monica.steam.data.sortSteamAccountsForDisplay
+import takagi.ru.monica.steam.data.SteamAccountOrganization
+import takagi.ru.monica.steam.data.SteamAccountTags
+import takagi.ru.monica.ui.haptic.MonicaSwitch
 import takagi.ru.monica.steam.data.hasAuthenticatedSession
 import takagi.ru.monica.steam.data.hasAuthenticatorCode
 import takagi.ru.monica.steam.data.SteamSecurityEvent
@@ -566,7 +570,7 @@ fun SteamScreen(
     var lastSteamQrAccountId by remember { mutableStateOf(readLastSteamQrAccountId(context)) }
     var deleteRequest by remember { mutableStateOf<SteamDeleteAccountsRequest?>(null) }
     var transferRequest by remember { mutableStateOf<SteamTransferAccountsRequest?>(null) }
-    var editRemarkAccount by remember { mutableStateOf<SteamAccount?>(null) }
+    var editRemarkAccount by remember(uiState.storageSource) { mutableStateOf<SteamAccount?>(null) }
     var removeAuthenticatorRequest by remember { mutableStateOf<SteamAccount?>(null) }
     var removeAuthenticatorVerifyAccount by remember { mutableStateOf<SteamAccount?>(null) }
     var removeAuthenticatorVerifyMode by remember { mutableStateOf(SteamAuthenticatorRemovalMode.REMOTE) }
@@ -593,11 +597,14 @@ fun SteamScreen(
     val pendingNotificationCount = notificationSnapshot?.unreadCount ?: 0
     val chatUnreadCount = chatUiState.unreadCount
     val pendingTopActionCount = pendingConfirmationCount + pendingNotificationCount
-    val filteredSteamAccounts = remember(
-        tokenAccounts,
-        steamSearchQuery
-    ) {
-        filterSteamAccounts(tokenAccounts, steamSearchQuery)
+    val accountGroups = remember(tokenAccounts) {
+        tokenAccounts.mapNotNull { it.groupName }.distinct().sorted()
+    }
+    var groupFilter by remember(uiState.storageSource) { mutableStateOf<String?>(null) }
+    val activeGroup = groupFilter?.takeIf { it in accountGroups }
+    val filteredSteamAccounts = remember(tokenAccounts, steamSearchQuery, activeGroup) {
+        val candidates = if (activeGroup == null) tokenAccounts else tokenAccounts.filter { it.groupName == activeGroup }
+        filterSteamAccounts(candidates, steamSearchQuery)
     }
     val filteredSteamConfirmations = remember(uiState.confirmations, steamSearchQuery) {
         filterSteamConfirmations(uiState.confirmations, steamSearchQuery)
@@ -765,9 +772,9 @@ fun SteamScreen(
         }
     }
 
-    LaunchedEffect(uiState.accounts) {
+    LaunchedEffect(uiState.accounts, filteredSteamAccounts) {
         val existingIds = uiState.accounts.map { it.id }.toSet()
-        val tokenIds = tokenAccounts.map { it.id }.toSet()
+        val tokenIds = filteredSteamAccounts.map { it.id }.toSet()
         val prunedSelection = selectedTokenAccountIds.filter { it in existingIds }
         val tokenSelection = prunedSelection.filter { it in tokenIds }
         if (tokenSelection != selectedTokenAccountIds) {
@@ -1210,12 +1217,13 @@ fun SteamScreen(
         )
     }
 
-    editRemarkAccount?.let { account ->
+    editRemarkAccount?.takeIf { editing -> uiState.accounts.any { it.id == editing.id && it.steamId == editing.steamId } }?.let { account ->
         SteamRemarkEditDialog(
             account = uiState.accounts.firstOrNull { it.id == account.id } ?: account,
             onDismissRequest = { editRemarkAccount = null },
-            onSave = { remark ->
-                viewModel.updateDisplayName(account.id, remark)
+            canOrganize = uiState.storageSource == SteamStorageSource.Local && !account.isTemporary,
+            onSave = { remark, organization ->
+                viewModel.updateDisplayName(account.id, remark, organization)
                 editRemarkAccount = null
             }
         )
@@ -2113,7 +2121,13 @@ fun SteamScreen(
                                 accounts = filteredSteamAccounts,
                                 selectedAccountIds = selectedTokenAccountIds,
                                 appSettings = effectiveTokenAppSettings,
-                                isSearchActive = isSteamSearchExpanded || steamSearchQuery.isNotBlank(),
+                                groups = accountGroups,
+                                selectedGroup = activeGroup,
+                                onSelectGroup = { group ->
+                                    groupFilter = group
+                                    selectedTokenAccountIds = emptyList()
+                                },
+                                isSearchActive = isSteamSearchExpanded || steamSearchQuery.isNotBlank() || activeGroup != null,
                                 pullToSearch = pullToSearch,
                                 onToggleSelection = { account ->
                                     selectedTokenAccountIds = if (account.id in selectedTokenAccountIds) {
@@ -2137,13 +2151,13 @@ fun SteamScreen(
                                     }
                                 },
                                 onDeleteSelected = {
-                                    val targets = uiState.accounts.filter { it.id in selectedTokenAccountIds }
+                                    val targets = filteredSteamAccounts.filter { it.id in selectedTokenAccountIds }
                                     if (targets.isNotEmpty()) {
                                         deleteRequest = SteamDeleteAccountsRequest(targets)
                                     }
                                 },
                                 onTransferSelected = {
-                                    val targets = uiState.accounts.filter { it.id in selectedTokenAccountIds }
+                                    val targets = filteredSteamAccounts.filter { it.id in selectedTokenAccountIds }
                                     if (targets.isNotEmpty()) {
                                         transferRequest = SteamTransferAccountsRequest(targets)
                                     }
@@ -2930,6 +2944,9 @@ private fun SteamTransferTargetRow(
 private fun SteamCodeContent(
     accounts: List<SteamAccount>,
     selectedAccountIds: List<Long>,
+    groups: List<String>,
+    selectedGroup: String?,
+    onSelectGroup: (String?) -> Unit,
     appSettings: AppSettings,
     isSearchActive: Boolean,
     pullToSearch: PullToSearchStateHandle,
@@ -2947,11 +2964,10 @@ private fun SteamCodeContent(
     val haptic = rememberHapticFeedback()
     val selectedIds = selectedAccountIds.toSet()
     val selectionMode = selectedIds.isNotEmpty()
-    val sharedProgressTimeMillis = rememberTotpTickerMillis(appSettings.validatorSmoothProgress)
-    val sharedTickSeconds = sharedProgressTimeMillis / 1000L
+    val sharedTickSeconds = rememberTotpTickerMillis(smooth = false) / 1000L
     val lazyListState = rememberSaveableLazyListState()
     val orderedAccounts = remember(accounts) { sortSteamAccountsForDisplay(accounts) }
-    var localAccounts by remember { mutableStateOf(accounts) }
+    var localAccounts by remember(orderedAccounts.map { it.id }) { mutableStateOf(orderedAccounts) }
     val reorderEnabled = selectionMode && !isSearchActive
 
     LaunchedEffect(orderedAccounts) {
@@ -2965,7 +2981,7 @@ private fun SteamCodeContent(
         if (reorderEnabled) {
             val fromAccount = localAccounts.getOrNull(from.index)
             val toAccount = localAccounts.getOrNull(to.index)
-            if (fromAccount != null && toAccount != null) {
+            if (fromAccount != null && toAccount != null && fromAccount.pinned == toAccount.pinned) {
                 localAccounts = localAccounts.toMutableList().apply {
                     add(to.index, removeAt(from.index))
                 }
@@ -2998,6 +3014,29 @@ private fun SteamCodeContent(
             modifier = Modifier
                 .fillMaxSize()
         ) {
+            if (groups.isNotEmpty()) {
+                androidx.compose.foundation.lazy.LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    item {
+                        MonicaExpressiveFilterChip(
+                            selected = selectedGroup == null,
+                            onClick = { onSelectGroup(null) },
+                            label = stringResource(R.string.steam_organize_all)
+                        )
+                    }
+                    items(groups.size, key = { groups[it] }) { index ->
+                        val group = groups[index]
+                        MonicaExpressiveFilterChip(
+                            selected = selectedGroup == group,
+                            onClick = { onSelectGroup(group) },
+                            label = group
+                        )
+                    }
+                }
+            }
             if (appSettings.validatorUnifiedProgressBar == UnifiedProgressBarMode.ENABLED &&
                 accounts.isNotEmpty()
             ) {
@@ -3006,7 +3045,7 @@ private fun SteamCodeContent(
                     currentSeconds = sharedTickSeconds,
                     period = 30,
                     smoothProgress = appSettings.validatorSmoothProgress,
-                    timeOffset = (appSettings.totpTimeOffset * 1000).toLong()
+                    timeOffset = 0L
                 )
             }
 
@@ -3038,7 +3077,7 @@ private fun SteamCodeContent(
                         state = lazyListState,
                         modifier = Modifier
                             .fillMaxSize()
-                            .nestedScroll(pullToSearch.nestedScrollConnection),
+                            .then(pullToSearch.gestureModifier),
                         contentPadding = PaddingValues(
                             start = 16.dp,
                             top = 16.dp,
@@ -3117,7 +3156,6 @@ private fun SteamCodeContent(
                                     },
                                     onCopyCode = ::copyCode,
                                     sharedTickSeconds = sharedTickSeconds,
-                                    sharedProgressTimeMillis = sharedProgressTimeMillis,
                                     appSettings = appSettings,
                                     immersiveBackgroundVisible = miniProfileBackgroundAvailable,
                                     backgroundContent = if (miniProfileBackgroundRequested) {
@@ -3572,17 +3610,28 @@ private fun SteamDetailInfoRow(
 private fun SteamRemarkEditDialog(
     account: SteamAccount,
     onDismissRequest: () -> Unit,
-    onSave: (String) -> Unit
+    canOrganize: Boolean,
+    onSave: (String, SteamAccountOrganization?) -> Unit
 ) {
     var remark by remember(account.id, account.displayName) {
         mutableStateOf(account.remarkNameOrEmpty())
     }
 
+    var group by remember(account.id) { mutableStateOf(account.groupName.orEmpty()) }
+    val originalTags = remember(account.tags) { account.tags.joinToString(", ") }
+    var tags by remember(account.id) { mutableStateOf(originalTags) }
+    val tagValues = remember(tags, originalTags) {
+        if (tags == originalTags) account.tags
+        else tags.split(',', '，').map { it.trim() }.filter { it.isNotEmpty() }
+    }
+    val invalidTags = tagValues.size > SteamAccountTags.MAX_TAGS || tagValues.any { it.length > SteamAccountTags.MAX_TAG_LENGTH }
+    var note by remember(account.id) { mutableStateOf(account.note) }
+    var pinned by remember(account.id) { mutableStateOf(account.pinned) }
     AlertDialog(
         onDismissRequest = onDismissRequest,
         title = { Text(stringResource(R.string.steam_edit_remark_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = remark,
                     onValueChange = { remark = it },
@@ -3590,6 +3639,30 @@ private fun SteamRemarkEditDialog(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
+                if (canOrganize) {
+                    OutlinedTextField(
+                        value = group, onValueChange = { group = it }, singleLine = true,
+                        label = { Text(stringResource(R.string.steam_organize_group)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = tags, onValueChange = { tags = it }, isError = invalidTags,
+                        supportingText = if (invalidTags) {
+                            { Text(stringResource(R.string.steam_tag_limits, SteamAccountTags.MAX_TAGS, SteamAccountTags.MAX_TAG_LENGTH)) }
+                        } else null,
+                        label = { Text(stringResource(R.string.steam_organize_tags)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = note, onValueChange = { note = it }, maxLines = 4,
+                        label = { Text(stringResource(R.string.steam_organize_note)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.steam_organize_pin), Modifier.weight(1f))
+                        MonicaSwitch(checked = pinned, onCheckedChange = { pinned = it })
+                    }
+                }
                 Text(
                     text = account.accountName.ifBlank { account.visibleSteamId }.ifBlank { "Steam" },
                     style = MaterialTheme.typography.bodySmall,
@@ -3600,7 +3673,12 @@ private fun SteamRemarkEditDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(remark) }) {
+            TextButton(enabled = !canOrganize || !invalidTags, onClick = {
+                val organization = if (canOrganize) {
+                    SteamAccountOrganization(group, SteamAccountTags.normalize(tagValues), note, pinned)
+                } else null
+                onSave(remark, organization)
+            }) {
                 Text(stringResource(R.string.save))
             }
         },
@@ -3870,7 +3948,7 @@ private fun SteamConfirmationsContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .offset { IntOffset(0, pullToSearch.currentOffset.toInt()) }
-                    .nestedScroll(pullToSearch.nestedScrollConnection),
+                    .then(pullToSearch.gestureModifier),
                 contentPadding = PaddingValues(
                     bottom = dockContentClearance + if (selectionMode) 80.dp else 16.dp
                 )
@@ -5671,8 +5749,7 @@ private fun SteamAuthenticatorCodePickerBottomSheet(
     onSelectCode: (String) -> Unit,
     onDismissRequest: () -> Unit
 ) {
-    val currentMillis = rememberTotpTickerMillis(smooth = true)
-    val currentSeconds = currentMillis / 1000L
+    val currentSeconds = rememberTotpTickerMillis(smooth = false) / 1000L
     val secondsRemaining = SteamTotp.secondsRemaining(currentSeconds)
     var authenticatorQuery by rememberSaveable { mutableStateOf("") }
     val codeAccounts = remember(accounts, preferredSteamId) {
@@ -5774,7 +5851,7 @@ private fun SteamAuthenticatorCodePickerBottomSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(filteredAccounts, key = { it.id }) { account ->
-                        val code = remember(account.sharedSecret, currentSeconds) {
+                        val code = remember(account.sharedSecret, currentSeconds / 30L) {
                             runCatching {
                                 SteamTotp.generateAuthCode(account.sharedSecret, currentSeconds)
                             }.getOrDefault("")

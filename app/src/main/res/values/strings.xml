@@ -4412,10 +4412,10 @@
     <string name="steam_backup_title">maFile import and export</string>
     <string name="steam_backup_description">Import or export Steam Guard accounts as a portable maFile ZIP.</string>
     <string name="steam_mafile_transfer_title">maFile import and export</string>
-    <string name="steam_mafile_transfer_description">Export the current Steam Guard accounts to a ZIP, or import accounts from a previously exported ZIP.</string>
+    <string name="steam_mafile_transfer_description">Export saved local accounts to unencrypted files, or review the contents of a ZIP before importing.</string>
     <string name="steam_backup_accounts">Accounts available: %1$d</string>
     <string name="steam_backup_password_hint">The backup password is independent from the Monica master password. Losing it makes the file unrecoverable.</string>
-    <string name="steam_backup_export">Export mafile ZIP</string>
+    <string name="steam_backup_export">Export all as ZIP</string>
     <string name="steam_backup_import">Import mafile ZIP</string>
     <string name="steam_backup_password">Backup password</string>
     <string name="steam_backup_password_confirm">Confirm backup password</string>
@@ -4425,10 +4425,10 @@
     <string name="steam_backup_exported">Encrypted backup saved</string>
     <string name="steam_backup_export_failed">Could not save the backup</string>
     <string name="steam_backup_import_failed">Could not open the backup</string>
-    <string name="steam_mafile_local_title">Local mafile ZIP</string>
+    <string name="steam_mafile_local_title">Local accounts</string>
     <string name="steam_mafile_exported">mafile ZIP saved</string>
     <string name="steam_mafile_imported">Imported %1$d accounts, skipped %2$d entries</string>
-    <string name="steam_mafile_operation_failed">mafile ZIP operation failed</string>
+    <string name="steam_mafile_operation_failed">Could not process maFile</string>
     <string name="steam_webdav_title">WebDAV</string>
     <string name="steam_webdav_mafile_only">Only mafile ZIP files in steam/mafiles are used.</string>
     <string name="steam_webdav_server_required">Enter a WebDAV server address.</string>
@@ -5705,4 +5705,17 @@
     <string name="steam_references_footer">All trademarks, game artwork, and platform brands belong to their respective owners.</string>
     <string name="steam_references_telegram_title">Telegram Android UI</string>
     <string name="steam_references_telegram_desc">Native chat list and conversation chrome components (GPL-2.0).</string>
+    <string name="steam_organize_all">All accounts</string>
+    <string name="steam_organize_group">Group</string>
+    <string name="steam_organize_tags">Tags, separated by commas</string>
+    <string name="steam_organize_note">Notes</string>
+    <string name="steam_organize_pin">Pin to top</string>
+    <string name="steam_tag_limits">Up to %1$d tags, %2$d characters each</string>
+    <string name="steam_choose_export">Select accounts to export</string>
+    <string name="steam_choose_export_hint">One account creates a .maFile, multiple accounts create a ZIP. These files contain unencrypted credentials.</string>
+    <string name="steam_preview_zip">Review import</string>
+    <string name="steam_preview_zip_summary">New accounts %1$d · Conflicts %2$d · Skipped %3$d (invalid, duplicate or incomplete)</string>
+    <string name="steam_overwrite_choice">Replace only the accounts you check. Other local accounts will be kept.</string>
+    <string name="steam_transfer_changed">Accounts changed. Review your selection again.</string>
+    <string name="steam_export_done">Export saved</string>
 </resources>

@@ -18,9 +18,10 @@ class SteamAccountSourceSessionGuardTest {
         assertTrue(source.contains("entryId = record.entryId"))
         assertTrue(source.contains("mdbxAccountStore.loadAccounts(source.databaseId)"))
         assertTrue(source.contains("if (_state.value.storageSource == source)"))
-        val explicitUpdate = source
+        val explicitUpdate = source.replace("\r\n", "\n")
             .substringAfter("suspend fun updateSessionTokens(\n        origin:")
             .substringBefore("fun sessionHandle(")
+        assertTrue(explicitUpdate.contains("when (val source = origin.source)"))
         assertFalse(explicitUpdate.contains("when (val source = _state.value.storageSource)"))
     }
 

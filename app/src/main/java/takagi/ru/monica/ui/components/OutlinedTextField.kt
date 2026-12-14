@@ -7,7 +7,7 @@ import androidx.compose.material3.OutlinedTextField as MaterialOutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,21 +56,28 @@ fun OutlinedTextField(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     shape: Shape = OutlinedTextFieldDefaults.shape,
     colors: TextFieldColors = OutlinedTextFieldDefaults.colors(),
+    saveTextState: Boolean = true,
 ) {
-    var fieldValue by rememberSaveable(stateSaver = TextFieldValueStateSaver) {
+    val textState = if (saveTextState) rememberSaveable(stateSaver = TextFieldValueStateSaver) {
+        mutableStateOf(TextFieldValue(text = value, selection = TextRange(value.length)))
+    } else remember {
         mutableStateOf(TextFieldValue(text = value, selection = TextRange(value.length)))
     }
+    var fieldValue by textState
 
-    LaunchedEffect(value) {
-        if (value != fieldValue.text) {
-            val start = fieldValue.selection.start.coerceIn(0, value.length)
-            val end = fieldValue.selection.end.coerceIn(0, value.length)
-            fieldValue = TextFieldValue(text = value, selection = TextRange(start, end))
-        }
+    // An input and an external reset can happen before the next frame, returning value
+    // to the previous effect key. Always render the authoritative value, even then.
+    val displayedValue = if (value == fieldValue.text) fieldValue else TextFieldValue(
+        text = value,
+        selection = TextRange(fieldValue.selection.start.coerceIn(0, value.length),
+            fieldValue.selection.end.coerceIn(0, value.length)),
+    )
+    SideEffect {
+        if (fieldValue != displayedValue) fieldValue = displayedValue
     }
 
     MaterialOutlinedTextField(
-        value = fieldValue,
+        value = displayedValue,
         onValueChange = { newValue ->
             val previousText = fieldValue.text
             fieldValue = newValue
@@ -83,7 +90,7 @@ fun OutlinedTextField(
         modifier = modifier.then(rememberBringIntoViewOnFocusModifier()),
         enabled = enabled,
         readOnly = readOnly,
-        textStyle = textStyle,
+        textStyle = credentialTextStyle(textStyle, keyboardOptions, visualTransformation),
         label = label,
         placeholder = placeholder,
         leadingIcon = leadingIcon,
@@ -136,7 +143,7 @@ fun OutlinedTextField(
         modifier = modifier.then(rememberBringIntoViewOnFocusModifier()),
         enabled = enabled,
         readOnly = readOnly,
-        textStyle = textStyle,
+        textStyle = credentialTextStyle(textStyle, keyboardOptions, visualTransformation),
         label = label,
         placeholder = placeholder,
         leadingIcon = leadingIcon,
@@ -155,4 +162,13 @@ fun OutlinedTextField(
         shape = shape,
         colors = colors,
     )
+}
+
+private fun credentialTextStyle(style: TextStyle, options: KeyboardOptions, transformation: VisualTransformation): TextStyle {
+    val protocolField = transformation is androidx.compose.ui.text.input.PasswordVisualTransformation ||
+        options.keyboardType in setOf(androidx.compose.ui.text.input.KeyboardType.Password,
+            androidx.compose.ui.text.input.KeyboardType.NumberPassword,
+            androidx.compose.ui.text.input.KeyboardType.Email, androidx.compose.ui.text.input.KeyboardType.Uri)
+    return if (protocolField && style.textDirection == androidx.compose.ui.text.style.TextDirection.Unspecified)
+        style.copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr) else style
 }

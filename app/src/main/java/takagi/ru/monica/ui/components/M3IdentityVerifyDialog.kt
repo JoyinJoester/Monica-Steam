@@ -1,7 +1,5 @@
 package takagi.ru.monica.ui.components
 
-import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Warning
+import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -43,13 +42,15 @@ fun M3IdentityVerifyDialog(
     confirmText: String,
     modifier: Modifier = Modifier,
     icon: ImageVector = Icons.Default.Warning,
-    confirmEnabled: Boolean = passwordValue.isNotBlank(),
+    requireIdentityVerification: Boolean = true,
+    confirmEnabled: Boolean = !requireIdentityVerification || passwordValue.isNotBlank(),
     destructiveConfirm: Boolean = true,
     isPasswordError: Boolean = false,
     passwordErrorText: String? = null,
     showBiometricSlot: Boolean = true,
     onBiometricClick: (() -> Unit)? = null,
-    biometricHintText: String? = null
+    biometricHintText: String? = null,
+    savePasswordTextState: Boolean = false
 ) {
     AlertDialog(
         modifier = modifier,
@@ -60,12 +61,13 @@ fun M3IdentityVerifyDialog(
         icon = {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
+                color = (if (destructiveConfirm) MaterialTheme.colorScheme.errorContainer
+                    else MaterialTheme.colorScheme.primaryContainer).copy(alpha = 0.35f)
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error,
+                    tint = if (destructiveConfirm) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(10.dp)
                 )
             }
@@ -89,24 +91,27 @@ fun M3IdentityVerifyDialog(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                MasterPasswordTextField(
-                    value = passwordValue,
-                    onValueChange = onPasswordChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    visible = false,
-                    onVisibilityChange = {},
-                    imeAction = ImeAction.Done,
-                    showVisibilityToggle = false,
-                    isError = isPasswordError,
-                    label = { Text(stringResource(R.string.master_password)) },
-                    placeholder = { Text(stringResource(R.string.enter_master_password_confirm)) },
-                    supportingText = if (isPasswordError && !passwordErrorText.isNullOrBlank()) {
-                        { Text(passwordErrorText) }
-                    } else {
-                        null
-                    }
-                )
-                if (showBiometricSlot) {
+                if (requireIdentityVerification) {
+                    MasterPasswordTextField(
+                        saveTextState = savePasswordTextState,
+                        value = passwordValue,
+                        onValueChange = onPasswordChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        visible = false,
+                        onVisibilityChange = {},
+                        imeAction = ImeAction.Done,
+                        showVisibilityToggle = false,
+                        isError = isPasswordError,
+                        label = { Text(stringResource(R.string.master_password)) },
+                        placeholder = { Text(stringResource(R.string.enter_master_password_confirm)) },
+                        supportingText = if (isPasswordError && !passwordErrorText.isNullOrBlank()) {
+                            { Text(passwordErrorText) }
+                        } else {
+                            null
+                        }
+                    )
+                }
+                if (requireIdentityVerification && showBiometricSlot) {
                     OutlinedButton(
                         onClick = { onBiometricClick?.invoke() },
                         enabled = onBiometricClick != null,

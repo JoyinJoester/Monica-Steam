@@ -1,5 +1,7 @@
 package takagi.ru.monica.steam.friends.chat.info.ui
 
+import takagi.ru.monica.ui.haptic.hapticSwitchToggleable
+import takagi.ru.monica.ui.haptic.MonicaSwitch as Switch
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -7,7 +9,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import takagi.ru.monica.steam.friends.chat.telegram.*
 import takagi.ru.monica.steam.friends.ui.label
@@ -42,7 +43,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -297,7 +297,7 @@ private fun LazyListScope.profileItem(key: String, content: @Composable () -> Un
 private fun ToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .hapticSwitchToggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
             .padding(start = 21.dp, end = 17.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

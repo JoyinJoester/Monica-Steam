@@ -29,6 +29,13 @@ data class PullToActionStateHandle(
     val onDragCancel: () -> Unit
 )
 
+/**
+ * Generic top-edge pull state for deliberate actions such as navigation.
+ *
+ * The scroll child keeps priority. A pull starts only after the child reports
+ * unconsumed downward motion and [canStartPull] confirms that the page is at
+ * its own top boundary.
+ */
 @Composable
 fun rememberPullToActionState(
     enabled: Boolean,

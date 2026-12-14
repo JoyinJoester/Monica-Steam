@@ -29,7 +29,7 @@ class SteamTokenReorderPerformanceGuardTest {
         val codeContent = source.substringAfter("private fun SteamCodeContent(")
             .substringBefore("private fun SteamAccountDetailContent(")
 
-        assertTrue(codeContent.contains("var localAccounts by remember { mutableStateOf(accounts) }"))
+        assertTrue(codeContent.contains("var localAccounts by remember(orderedAccounts.map { it.id }) { mutableStateOf(orderedAccounts) }"))
         assertFalse(codeContent.contains("remember(accounts) { mutableStateOf(accounts) }"))
         assertTrue(codeContent.contains("reconcileSteamAccountsAfterSourceUpdate("))
     }

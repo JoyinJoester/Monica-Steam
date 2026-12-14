@@ -1,6 +1,7 @@
 package takagi.ru.monica.ui.components
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
@@ -37,8 +38,10 @@ fun MasterPasswordTextField(
     leadingIcon: (@Composable (() -> Unit))? = null,
     focusRequester: FocusRequester? = null,
     imeAction: ImeAction = ImeAction.Done,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
     showVisibilityToggle: Boolean = true,
-    onUnsupportedCharacterAttempt: (() -> Unit)? = null
+    onUnsupportedCharacterAttempt: (() -> Unit)? = null,
+    saveTextState: Boolean = false
 ) {
     val fieldModifier = if (focusRequester != null) {
         modifier.focusRequester(focusRequester)
@@ -47,6 +50,7 @@ fun MasterPasswordTextField(
     }
 
     OutlinedTextField(
+        saveTextState = saveTextState,
         value = value,
         onValueChange = { raw ->
             val transformed = MasterPasswordPolicy.transformInput(raw)
@@ -57,6 +61,7 @@ fun MasterPasswordTextField(
         },
         modifier = fieldModifier,
         label = label,
+        textStyle = androidx.compose.ui.text.TextStyle(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
         placeholder = placeholder,
         singleLine = true,
         enabled = enabled,
@@ -71,7 +76,7 @@ fun MasterPasswordTextField(
         },
         trailingIcon = if (showVisibilityToggle) {
             {
-                IconButton(onClick = { onVisibilityChange(!visible) }) {
+                IconButton(enabled = enabled, onClick = { onVisibilityChange(!visible) }) {
                     Icon(
                         imageVector = if (visible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                         contentDescription = if (visible) {
@@ -90,6 +95,7 @@ fun MasterPasswordTextField(
             capitalization = KeyboardCapitalization.None,
             autoCorrectEnabled = false,
             imeAction = imeAction
-        )
+        ),
+        keyboardActions = keyboardActions
     )
 }

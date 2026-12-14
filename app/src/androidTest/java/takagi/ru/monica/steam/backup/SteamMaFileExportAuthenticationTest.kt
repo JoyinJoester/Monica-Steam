@@ -32,6 +32,7 @@ import takagi.ru.monica.security.SessionManager
 import takagi.ru.monica.steam.backup.ui.SteamMaFileTransferScreen
 import takagi.ru.monica.steam.backup.ui.rememberSteamMaFileTransferState
 import takagi.ru.monica.steam.data.SteamAccountRepository
+import takagi.ru.monica.steam.data.SteamAccountOrganization
 import takagi.ru.monica.steam.data.SteamDatabase
 import takagi.ru.monica.steam.importer.SteamMaFileParser
 import takagi.ru.monica.steam.session.SteamTemporaryAccounts
@@ -165,6 +166,71 @@ class SteamMaFileExportAuthenticationTest {
         waitForAuthentication()
         compose.onNodeWithText(context.getString(R.string.start_export)).assertIsNotEnabled()
         assertEquals(0L, destination.length())
+    }
+
+    @Test fun organizationEditsPersistEncryptedAndInvalidateTheOldExportSelection() {
+        openScreen()
+        val dao = SteamDatabase.getDatabase(context).steamAccountDao()
+        val repository = SteamAccountRepository(dao, security)
+        runBlocking {
+            val account = repository.getAccounts().single { !it.isTemporary }
+            val initial = repository.exportChoices().single()
+            val edit = SteamAccountOrganization("synthetic-group", listOf("synthetic-tag"), "synthetic-note", true)
+            repository.updateOrganization(account, "synthetic-alias", edit)
+            val stored = requireNotNull(dao.getById(account.id))
+            assertNotEquals(edit.group, stored.groupName)
+            assertFalse(stored.tagsJson.contains(edit.tags.single()))
+            assertNotEquals(edit.note, stored.note)
+            val updated = requireNotNull(repository.getAccount(account.id))
+            assertEquals(edit.group, updated.groupName)
+            assertEquals(edit.tags, updated.tags)
+            assertEquals(edit.note, updated.note)
+            assertTrue(updated.pinned)
+            assertEquals(account.sharedSecret, updated.sharedSecret)
+            assertNull(repository.exportAccounts(setOf(initial.revision)))
+            assertEquals(listOf(updated), repository.exportAccounts(setOf(repository.exportChoices().single().revision)))
+        }
+    }
+
+    @Test fun selectedAccountRequiresFreshVerificationAndExportsOneMaFile() {
+        openScreen()
+        compose.onNodeWithText(context.getString(R.string.steam_choose_export)).performScrollTo().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(isToggleable()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(isToggleable()).assertCountEquals(1)
+        compose.onNodeWithText(context.getString(R.string.confirm)).assertIsNotEnabled()
+        compose.onNode(isToggleable()).performClick()
+        compose.onNodeWithText(context.getString(R.string.confirm)).performClick()
+        compose.runOnIdle { registry.dispatchResult(requireNotNull(requestCode), Uri.fromFile(destination)) }
+        waitForAuthentication()
+        assertEquals(0L, destination.length())
+        enterPassword(PASSWORD)
+        compose.waitUntil(10_000) { destination.length() > 0L }
+        assertEquals("issue15-test", SteamMaFileParser().parse(destination.readText()).accountName)
+    }
+
+    @Test fun importPreviewKeepsLocalCredentialsUntilReplacementIsConfirmed() {
+        openScreen()
+        val repository = SteamAccountRepository(SteamDatabase.getDatabase(context).steamAccountDao(), security)
+        val dao = SteamDatabase.getDatabase(context).steamAccountDao()
+        val original = runBlocking { dao.getAccounts().single() }
+        val saved = runBlocking { requireNotNull(repository.getAccount(original.id)) }
+        val replacement = saved.copy(accountName = "synthetic-replacement", displayName = "synthetic-replacement")
+        destination.writeBytes(SteamMaFileZipCodec().encode(listOf(replacement)))
+        fun preview() {
+            compose.onNodeWithText(context.getString(R.string.steam_backup_import)).performScrollTo().performClick()
+            compose.runOnIdle { registry.dispatchResult(requireNotNull(requestCode), Uri.fromFile(destination)) }
+            compose.waitUntil(10_000) { compose.onAllNodes(isToggleable()).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText(context.getString(R.string.confirm)).assertIsNotEnabled()
+        }
+        preview()
+        compose.onNodeWithText(context.getString(R.string.cancel)).performClick()
+        assertTrue(runBlocking { dao.getById(original.id) } == original)
+        preview()
+        compose.onNode(isToggleable()).performClick()
+        compose.onNodeWithText(context.getString(R.string.confirm)).performClick()
+        compose.waitUntil(10_000) {
+            runBlocking { repository.getAccount(saved.id)?.accountName } == replacement.accountName
+        }
     }
 
     @Test fun cancellingDocumentPickerDoesNotRequestAuthenticationOrWrite() {

@@ -106,6 +106,7 @@ private fun <T> rememberAsyncComputed(
 }
 
 val UnifiedCategoryFilterChipMenuOffset = DpOffset(x = 48.dp, y = 6.dp)
+internal val UnifiedCategoryFilterChipMenuMaxHeight = 460.dp
 private val UnifiedCategoryFilterChipMenuMinWidth = 280.dp
 private val UnifiedCategoryFilterChipMenuMaxWidth = 336.dp
 private val UnifiedCategoryFilterChipMenuCompactInset = 72.dp
@@ -128,7 +129,7 @@ private fun unifiedCategoryFilterChipMenuLayoutModifier(): Modifier {
     val resolvedMenuWidth = rememberUnifiedCategoryFilterChipMenuWidth()
     return Modifier
         .widthIn(min = resolvedMenuWidth, max = resolvedMenuWidth)
-        .heightIn(max = 460.dp)
+        .heightIn(max = UnifiedCategoryFilterChipMenuMaxHeight)
 }
 
 @Composable
@@ -151,25 +152,7 @@ fun UnifiedCategoryFilterChipMenuDropdown(
     offset: DpOffset = UnifiedCategoryFilterChipMenuOffset,
     content: @Composable () -> Unit
 ) {
-    MaterialTheme(
-        shapes = MaterialTheme.shapes.copy(
-            extraSmall = RoundedCornerShape(20.dp),
-            small = RoundedCornerShape(20.dp)
-        )
-    ) {
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = onDismissRequest,
-            offset = offset,
-            shape = UnifiedCategoryFilterChipMenuShape,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shadowElevation = 10.dp,
-            tonalElevation = 0.dp,
-            modifier = unifiedCategoryFilterChipMenuModifier()
-        ) {
-            content()
-        }
-    }
+    MonicaFilterMenu(expanded, onDismissRequest, offset = offset, content = content)
 }
 
 @Composable

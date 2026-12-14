@@ -28,8 +28,8 @@ class MonicaSteamMotionParityTest {
         assertTrue(host.contains("contentKey = { it }"))
         assertTrue(host.contains("for (page in pages) key(page)"))
         assertFalse(source.contains("MONICA_STEAM_DOCK_CONTENT_KEY"))
-        assertTrue(source.contains("initialPage.isDockPage(dockStyle)"))
-        assertTrue(source.contains("targetPage.isDockPage(dockStyle)"))
+        assertTrue(source.contains("initialPage.isDockPage(activeDockOrder)"))
+        assertTrue(source.contains("targetPage.isDockPage(activeDockOrder)"))
         assertTrue(source.contains("steamPageTransition(settings.reduceAnimations,"))
 
         assertTrue(source.contains("var pageHistory by rememberSaveable"))
@@ -66,8 +66,8 @@ class MonicaSteamMotionParityTest {
         val source = projectFile(
             "app/src/main/java/takagi/ru/monica/MonicaSteamActivity.kt"
         ).readText()
-        assertTrue(source.contains("initialPage.isDockPage(dockStyle)"))
-        assertTrue(source.contains("targetPage.isDockPage(dockStyle)"))
+        assertTrue(source.contains("initialPage.isDockPage(activeDockOrder)"))
+        assertTrue(source.contains("targetPage.isDockPage(activeDockOrder)"))
         assertTrue(source.contains("activeDockOrder.indexOf(targetPage.toDockTab())"))
         assertTrue(source.contains("steamPageTransition(settings.reduceAnimations,"))
 

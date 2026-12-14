@@ -1,5 +1,6 @@
 package takagi.ru.monica.steam.foundation.ui
 
+import takagi.ru.monica.ui.haptic.MonicaSwitch as Switch
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassModalBottomSheet as ModalBottomSheet
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -340,7 +340,7 @@ private fun PageSettingSwitchRow(
     onCheckedChange: (Boolean) -> Unit
 ) {
     Surface(
-        onClick = { onCheckedChange(!checked) },
+        onClick = takagi.ru.monica.ui.haptic.switchClick(checked, onCheckedChange = onCheckedChange),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()

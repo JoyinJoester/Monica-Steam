@@ -452,6 +452,7 @@ class MonicaSteamActivity : BaseMonicaActivity() {
 
                 CompositionLocalProvider(
                     LocalReduceAnimations provides settings.reduceAnimations,
+                    takagi.ru.monica.ui.components.LocalExpansionAnimationsEnabled provides !settings.reduceAnimations,
                     LocalSteamDesignStyle provides dockStyle,
                     takagi.ru.monica.steam.navigation.LocalSteamM3eFloatingDock provides dockConfiguration.m3eFloatingDock,
                     takagi.ru.monica.steam.navigation.LocalSteamM3eBlurEnabled provides dockConfiguration.m3eBlurEnabled,

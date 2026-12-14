@@ -10,6 +10,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import takagi.ru.monica.ui.haptic.hapticSwitchToggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -2491,7 +2492,7 @@ fun SettingsSection(
     content: @Composable () -> Unit
 ) {
     Column {
-        Text(
+        if (title.isNotBlank()) Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
@@ -2522,7 +2523,7 @@ fun SettingsItem(
                 horizontal = if (isInSection) 0.dp else 16.dp,
                 vertical = if (isInSection) 0.dp else 4.dp
             ),
-        shape = RoundedCornerShape(if (isInSection) 4.dp else 16.dp),
+        shape = RoundedCornerShape(if (isInSection) 10.dp else 16.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (isInSection) {
                 MaterialTheme.colorScheme.surfaceContainer
@@ -2590,9 +2591,9 @@ fun SettingsItemWithSwitch(
                 horizontal = if (isInSection) 0.dp else 16.dp,
                 vertical = if (isInSection) 0.dp else 4.dp
             ),
-        shape = RoundedCornerShape(if (isInSection) 4.dp else 16.dp),
+        shape = RoundedCornerShape(if (isInSection) 10.dp else 16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isInSection) {
+            containerColor = if (enabled && isInSection) {
                 MaterialTheme.colorScheme.surfaceContainer
             } else if (enabled) {
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
@@ -2604,6 +2605,7 @@ fun SettingsItemWithSwitch(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .hapticSwitchToggleable(checked, enabled = enabled, onValueChange = onCheckedChange)
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -2637,9 +2639,9 @@ fun SettingsItemWithSwitch(
                 )
             }
             
-            Switch(
+            takagi.ru.monica.ui.haptic.MonicaSwitch(
                 checked = checked,
-                onCheckedChange = onCheckedChange,
+                onCheckedChange = null,
                 enabled = enabled
             )
         }

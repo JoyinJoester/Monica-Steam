@@ -138,18 +138,16 @@ fun CategoryListItem(
     selected: Boolean,
     onClick: () -> Unit,
     menu: (@Composable () -> Unit)? = null,
-    badge: (@Composable () -> Unit)? = null,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    badge: (@Composable () -> Unit)? = null
 ) {
     val containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
     val contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
 
     ListItem(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(onClick = onClick),
         colors = ListItemDefaults.colors(
             containerColor = containerColor,
             headlineColor = contentColor,

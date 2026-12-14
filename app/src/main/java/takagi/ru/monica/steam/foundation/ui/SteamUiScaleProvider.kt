@@ -12,6 +12,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import takagi.ru.monica.data.InterfaceScale
+import takagi.ru.monica.utils.SettingsManager
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import takagi.ru.monica.ui.scale.ProvideMonicaInterfaceScale
 
 internal val LocalSteamUiChromeDensity = staticCompositionLocalOf<Density?> {
@@ -31,7 +34,10 @@ internal fun ProvideSteamUiScale(content: @Composable () -> Unit) {
     val scalePercent by preferences.scale.collectAsState(
         initial = InterfaceScale.DEFAULT_PERCENT
     )
-    ProvideMonicaInterfaceScale(scalePercent) {
+    val reduceMotion by remember(context) {
+        SettingsManager(context.applicationContext).settingsFlow.map { it.reduceAnimations }.distinctUntilChanged()
+    }.collectAsState(initial = true)
+    ProvideMonicaInterfaceScale(scalePercent, animationsEnabled = !reduceMotion) {
         val appDensity = LocalDensity.current
         CompositionLocalProvider(LocalSteamUiChromeDensity provides appDensity) {
             ProvideSteamAvatarShape(content)

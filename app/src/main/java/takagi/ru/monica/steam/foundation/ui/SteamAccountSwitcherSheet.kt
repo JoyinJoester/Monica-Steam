@@ -2,7 +2,14 @@ package takagi.ru.monica.steam.foundation.ui
 
 import takagi.ru.monica.steam.navigation.liquidglass.ui.*
 
-import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassModalBottomSheet as ModalBottomSheet
+import takagi.ru.monica.ui.components.MonicaModalBottomSheet
+import takagi.ru.monica.ui.components.OutlinedTextField
+import takagi.ru.monica.steam.data.filterSteamAccounts
+import takagi.ru.monica.steam.data.sortSteamAccountsForDisplay
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.ui.platform.testTag
 
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
 
@@ -30,7 +37,6 @@ import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -73,7 +79,11 @@ internal fun SteamAccountSwitcherSheet(
     onRefresh: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var endingAccount by remember { mutableStateOf<SteamAccount?>(null) }
+    var query by remember(storageSource) { mutableStateOf("") }
+    val visibleAccounts = remember(accounts, query) {
+        sortSteamAccountsForDisplay(filterSteamAccounts(accounts, query))
+    }
+    var endingAccount by remember(storageSource) { mutableStateOf<SteamAccount?>(null) }
     endingAccount?.let { account ->
         AlertDialog(
             onDismissRequest = { endingAccount = null },
@@ -91,114 +101,120 @@ internal fun SteamAccountSwitcherSheet(
             }
         )
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.background,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-        tonalElevation = 0.dp
-    ) {
+    MonicaModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().heightIn(max = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * .86f)) {
             SteamSheetHeader(stringResource(R.string.steam_switch_account), onDismiss)
-
-            if (mdbxDatabases.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.category_selection_menu_databases),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 24.dp, top = 8.dp, end = 24.dp, bottom = 8.dp)
-                )
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    item(key = "local") {
-                        MonicaExpressiveFilterChip(
-                            selected = storageSource is SteamStorageSource.Local,
-                            onClick = { onSelectStorageSource(SteamStorageSource.Local) },
-                            label = stringResource(R.string.category_selection_menu_local_database),
-                            leadingIcon = Icons.Default.Smartphone
-                        )
-                    }
-                    items(mdbxDatabases, key = LocalMdbxDatabase::id) { database ->
-                        MonicaExpressiveFilterChip(
-                            selected = storageSource is SteamStorageSource.Mdbx &&
-                                storageSource.databaseId == database.id,
-                            onClick = {
-                                onSelectStorageSource(SteamStorageSource.Mdbx(database.id))
-                            },
-                            label = database.name.ifBlank { "MDBX" },
-                            leadingIcon = Icons.Default.Storage,
-                            statusDotColor = Color(0xFF22C55E)
-                        )
-                    }
-                }
-            }
-
-            when {
-                loading -> {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 112.dp)
-                            .padding(horizontal = 24.dp),
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        SteamExpressiveLoadingIndicator(modifier = Modifier.padding(top = 28.dp), size = 40.dp)
-                    }
-                }
-                !errorMessage.isNullOrBlank() -> {
-                    ListItem(
-                        headlineContent = {
-                            Text(stringResource(R.string.steam_cannot_load_mdbx_accounts))
-                        },
-                        supportingContent = {
-                            Text(
-                                text = errorMessage,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        trailingContent = {
-                            IconButton(onClick = onRefresh) {
-                                Icon(
-                                    imageVector = Icons.Default.Refresh,
-                                    contentDescription = stringResource(R.string.refresh)
-                                )
-                            }
-                        },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                    )
-                }
-                accounts.isEmpty() -> {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (mdbxDatabases.isNotEmpty()) item {
                     Text(
-                        text = stringResource(R.string.steam_store_no_account),
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = stringResource(R.string.category_selection_menu_databases),
+                        style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 28.dp)
+                        modifier = Modifier.padding(start = 8.dp, top = 8.dp, end = 24.dp, bottom = 8.dp)
                     )
-                }
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f, fill = false),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        itemsIndexed(
-                            items = accounts,
-                            key = { _, account -> account.id }
-                        ) { index, account ->
-                            SteamSwitcherAccountCard(
-                                account = account,
-                                shape = steamSheetRowShape(index, accounts.size),
-                                selected = account.id == selectedAccountId,
-                                onClick = { onSelectAccount(account.id) },
-                                onEndTemporary = { endingAccount = account }
+                        item(key = "local") {
+                            MonicaExpressiveFilterChip(
+                                selected = storageSource is SteamStorageSource.Local,
+                                onClick = { onSelectStorageSource(SteamStorageSource.Local) },
+                                label = stringResource(R.string.category_selection_menu_local_database),
+                                leadingIcon = Icons.Default.Smartphone
                             )
                         }
+                        items(mdbxDatabases, key = LocalMdbxDatabase::id) { database ->
+                            MonicaExpressiveFilterChip(
+                                selected = storageSource is SteamStorageSource.Mdbx &&
+                                    storageSource.databaseId == database.id,
+                                onClick = {
+                                    onSelectStorageSource(SteamStorageSource.Mdbx(database.id))
+                                },
+                                label = database.name.ifBlank { "MDBX" },
+                                leadingIcon = Icons.Default.Storage,
+                                statusDotColor = Color(0xFF22C55E)
+                            )
+                        }
+                    }
+                }
+
+                if (!loading && errorMessage.isNullOrBlank() && (accounts.size > 1 || query.isNotEmpty())) {
+                    item(key = "account_search") {
+                        OutlinedTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("steam_switcher_search"),
+                            label = { Text(stringResource(R.string.steam_search_tokens_hint)) },
+                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                            trailingIcon = if (query.isNotEmpty()) {
+                                {
+                                    IconButton(onClick = { query = "" }) {
+                                        Icon(Icons.Default.Clear, stringResource(R.string.clear_search))
+                                    }
+                                }
+                            } else null,
+                            saveTextState = false,
+                            singleLine = true
+                        )
+                    }
+                }
+                when {
+                    loading -> item {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 112.dp)
+                                .padding(horizontal = 24.dp),
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            SteamExpressiveLoadingIndicator(modifier = Modifier.padding(top = 28.dp), size = 40.dp)
+                        }
+                    }
+                    !errorMessage.isNullOrBlank() -> item {
+                        ListItem(
+                            headlineContent = {
+                                Text(stringResource(R.string.steam_cannot_load_mdbx_accounts))
+                            },
+                            supportingContent = {
+                                Text(
+                                    text = errorMessage,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            trailingContent = {
+                                IconButton(onClick = onRefresh) {
+                                    Icon(
+                                        imageVector = Icons.Default.Refresh,
+                                        contentDescription = stringResource(R.string.refresh)
+                                    )
+                                }
+                            },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+                        )
+                    }
+                    visibleAccounts.isEmpty() -> item {
+                        Text(
+                            text = stringResource(if (query.isBlank()) R.string.steam_store_no_account else R.string.no_results),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 28.dp)
+                        )
+                    }
+                    else -> itemsIndexed(visibleAccounts, key = { _, account -> account.id }) { index, account ->
+                        SteamSwitcherAccountCard(
+                            account = account,
+                            shape = steamSheetRowShape(index, visibleAccounts.size),
+                            selected = account.id == selectedAccountId,
+                            onClick = { onSelectAccount(account.id) },
+                            onEndTemporary = { endingAccount = account }
+                        )
                     }
                 }
             }
@@ -232,12 +248,15 @@ private fun SteamSwitcherAccountCard(
         },
         supporting = listOf(
             if (account.isTemporary) stringResource(R.string.steam_temporary_login) else "",
-            account.accountName, account.visibleSteamId)
+            account.groupName.orEmpty(), account.accountName, account.visibleSteamId)
             .filter(String::isNotBlank)
             .distinct()
             .joinToString(" · "),
         leadingContent = { SteamAvatarImage(account = account, size = 48.dp) },
         trailingContent = {
+            if (account.pinned) {
+                Icon(Icons.Default.PushPin, contentDescription = stringResource(R.string.steam_organize_pin))
+            }
             if (account.isTemporary) {
                 IconButton(onClick = onEndTemporary) {
                     Icon(Icons.AutoMirrored.Filled.Logout,

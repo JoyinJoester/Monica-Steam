@@ -299,7 +299,6 @@ class SteamMaFileParser(
                 .substringAfter("://", "")
                 .substringBefore("?")
                 .substringBefore("#")
-                .trim('/')
                 .trim()
                 .decodeUriComponent()
                 .takeIf { it.isNotBlank() }

@@ -24,7 +24,6 @@ import takagi.ru.monica.data.PasswordDatabase
 import takagi.ru.monica.repository.MdbxRepository
 import takagi.ru.monica.repository.MdbxRepositoryFactory
 import takagi.ru.monica.security.SecurityManager
-import takagi.ru.monica.steam.core.SteamTotp
 import takagi.ru.monica.steam.confirmations.SteamConfirmationRiskEvaluator
 import takagi.ru.monica.steam.confirmations.fetchSteamConfirmationsWithSessionRecovery
 import takagi.ru.monica.steam.network.SteamApiException
@@ -32,6 +31,7 @@ import takagi.ru.monica.steam.analytics.SteamInventoryValuation
 import takagi.ru.monica.steam.analytics.SteamListingAnalysis
 import takagi.ru.monica.steam.analytics.SteamMarketAnalytics
 import takagi.ru.monica.steam.data.SteamAccount
+import takagi.ru.monica.steam.data.SteamAccountOrganization
 import takagi.ru.monica.steam.data.SteamAccountRepository
 import takagi.ru.monica.steam.data.SteamAccountSourceRepository
 import takagi.ru.monica.steam.data.SteamDatabase
@@ -181,9 +181,6 @@ data class SteamUiState(
     val storageSource: SteamStorageSource = SteamStorageSource.Local,
     val accounts: List<SteamAccount> = emptyList(),
     val selectedAccountId: Long? = null,
-    val currentCode: String = "",
-    val secondsRemaining: Int = 30,
-    val periodProgress: Float = 1f,
     val confirmations: List<SteamConfirmation> = emptyList(),
     val confirmationsRefreshing: Boolean = false,
     val confirmationRefreshError: String? = null,
@@ -287,16 +284,9 @@ class SteamViewModel(
                 if (_uiState.value.storageSource is SteamStorageSource.Local) {
                     updateForAccounts(
                         accounts = accounts,
-                        nowMillis = System.currentTimeMillis(),
                         storageSource = SteamStorageSource.Local
                     )
                 }
-            }
-        }
-        viewModelScope.launch {
-            while (isActive) {
-                updateCodeTick(System.currentTimeMillis())
-                delay(CODE_TICK_INTERVAL_MS)
             }
         }
         viewModelScope.launch {
@@ -327,7 +317,6 @@ class SteamViewModel(
                 mdbxAccountRecords = emptyList()
                 updateForAccounts(
                     accounts = localAccounts,
-                    nowMillis = System.currentTimeMillis(),
                     storageSource = SteamStorageSource.Local,
                     clearAccountScopedState = true
                 )
@@ -362,7 +351,6 @@ class SteamViewModel(
                         mdbxAccountRecords = records
                         updateForAccounts(
                             accounts = records.map { it.account },
-                            nowMillis = System.currentTimeMillis(),
                             storageSource = source,
                             clearAccountScopedState = true
                         )
@@ -396,7 +384,7 @@ class SteamViewModel(
         }
     }
 
-    fun updateDisplayName(accountId: Long, displayName: String) {
+    fun updateDisplayName(accountId: Long, displayName: String, organization: SteamAccountOrganization? = null) {
         viewModelScope.launch {
             runCatching {
                 val storedAccount = accountById(accountId) ?: return@launch
@@ -404,7 +392,11 @@ class SteamViewModel(
                     .ifBlank { storedAccount.accountName.ifBlank { storedAccount.steamId } }
                 when (val source = _uiState.value.storageSource) {
                     SteamStorageSource.Local -> withContext(Dispatchers.IO) {
-                        repository.updateDisplayName(accountId, displayName)
+                        if (organization != null) {
+                            repository.updateOrganization(storedAccount, displayName, organization)
+                        } else {
+                            repository.updateDisplayName(accountId, displayName)
+                        }
                     }
                     is SteamStorageSource.Mdbx -> {
                         val store = mdbxAccountStore
@@ -2841,7 +2833,6 @@ class SteamViewModel(
         mdbxAccountRecords = records
         updateForAccounts(
             accounts = records.map { it.account },
-            nowMillis = System.currentTimeMillis(),
             storageSource = source,
             clearAccountScopedState = clearAccountScopedState
         )
@@ -2949,7 +2940,6 @@ class SteamViewModel(
 
     private fun updateForAccounts(
         accounts: List<SteamAccount>,
-        nowMillis: Long,
         storageSource: SteamStorageSource = _uiState.value.storageSource,
         clearAccountScopedState: Boolean = false
     ) {
@@ -2963,17 +2953,10 @@ class SteamViewModel(
         if (selectedChanged || clearAccountScopedState || previous.storageSource != storageSource) {
             invalidateAccountScopedRequests()
         }
-        val nowSeconds = nowMillis / 1000L
         _uiState.value = previous.copy(
             storageSource = storageSource,
             accounts = accounts,
             selectedAccountId = selected?.id,
-            currentCode = selected
-                ?.takeIf { it.hasAuthenticatorCode }
-                ?.let { SteamTotp.generateAuthCode(it.sharedSecret, nowSeconds) }
-                .orEmpty(),
-            secondsRemaining = secondsRemaining(nowMillis),
-            periodProgress = periodProgress(nowMillis),
             confirmations = if (selectedChanged || clearAccountScopedState) emptyList() else previous.confirmations,
             confirmationsRefreshing = if (selectedChanged || clearAccountScopedState) false else previous.confirmationsRefreshing,
             confirmationRefreshError = if (selectedChanged || clearAccountScopedState) null else previous.confirmationRefreshError,
@@ -2997,29 +2980,6 @@ class SteamViewModel(
                 previous.tradeOffers
             }
         )
-    }
-
-    private fun updateCodeTick(nowMillis: Long) {
-        val account = selectedAccount()
-        val nowSeconds = nowMillis / 1000L
-        _uiState.value = _uiState.value.copy(
-            currentCode = account
-                ?.takeIf { it.hasAuthenticatorCode }
-                ?.let { SteamTotp.generateAuthCode(it.sharedSecret, nowSeconds) }
-                .orEmpty(),
-            secondsRemaining = secondsRemaining(nowMillis),
-            periodProgress = periodProgress(nowMillis)
-        )
-    }
-
-    private fun secondsRemaining(nowMillis: Long): Int {
-        val remainingMillis = CODE_PERIOD_MS - Math.floorMod(nowMillis, CODE_PERIOD_MS)
-        return ((remainingMillis + 999L) / 1000L).toInt().coerceIn(1, 30)
-    }
-
-    private fun periodProgress(nowMillis: Long): Float {
-        val remainingMillis = CODE_PERIOD_MS - Math.floorMod(nowMillis, CODE_PERIOD_MS)
-        return (remainingMillis.toFloat() / CODE_PERIOD_MS.toFloat()).coerceIn(0f, 1f)
     }
 
     private fun SteamAccount.steamRemarkNameOrNull(): String? {
@@ -3090,8 +3050,6 @@ class SteamViewModel(
     }
 
     companion object {
-        private const val CODE_PERIOD_MS = 30_000L
-        private const val CODE_TICK_INTERVAL_MS = 250L
         private const val CONFIRMATION_HISTORY_LIMIT = 50
 
         fun factory(context: Context): ViewModelProvider.Factory {

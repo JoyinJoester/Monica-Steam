@@ -1,18 +1,21 @@
 package takagi.ru.monica.ui.components
 
+import takagi.ru.monica.steam.navigation.liquidglass.ui.steamGlassAvailable
+import takagi.ru.monica.steam.navigation.liquidglass.ui.steamGlassSurface
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActionScope
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -33,7 +36,12 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -45,14 +53,27 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import takagi.ru.monica.R
-import takagi.ru.monica.steam.navigation.liquidglass.ui.steamGlassAvailable
-import takagi.ru.monica.steam.navigation.liquidglass.ui.steamGlassSurface
+
+internal fun initialSearchTextFieldValue(searchQuery: String): TextFieldValue =
+    TextFieldValue(
+        text = searchQuery,
+        selection = TextRange(searchQuery.length)
+    )
+
+internal fun reconcileSearchTextFieldValue(
+    currentValue: TextFieldValue,
+    searchQuery: String
+): TextFieldValue = if (currentValue.text == searchQuery) {
+    currentValue
+} else {
+    initialSearchTextFieldValue(searchQuery)
+}
 
 /**
  * M3E 风格的顶部标题栏
  * 支持大标题和集成的搜索展开动画
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExpressiveTopBar(
     title: String,
@@ -66,48 +87,90 @@ fun ExpressiveTopBar(
     onActionPillBoundsChanged: ((Rect) -> Unit)? = null,
     collapsedTitleEndPadding: Dp = 180.dp,
     compact: Boolean = false,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+    keyboardActions: KeyboardActions? = null,
     titleOverflow: TextOverflow = TextOverflow.Clip,
+    searchBackEnabled: Boolean = true,
+    searchTransitionMillis: Int? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    val focusRequester = remember { FocusRequester() }
     val glass = steamGlassAvailable()
+    val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val imeVisible = WindowInsets.isImeVisible
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    var closeRequested by remember(isSearchExpanded) { mutableStateOf(false) }
+
+    fun closeSearch() {
+        if (!isSearchExpanded || closeRequested) return
+        closeRequested = true
+        keyboardController?.hide()
+        focusManager.clearFocus(force = true)
+        onSearchQueryChange("")
+        onSearchExpandedChange(false)
+    }
+
+    // Hiding the IME leaves the query and results available. A subsequent Back exits search.
+    // A page can give selection priority while keeping the query and results visible.
+    BackHandler(enabled = isSearchExpanded && windowFocused && searchBackEnabled) {
+        if (imeVisible) {
+            keyboardController?.hide()
+        } else {
+            closeSearch()
+        }
+    }
+    val searchInteractionSource = remember { MutableInteractionSource() }
+    var searchFieldValueState by remember {
+        mutableStateOf(initialSearchTextFieldValue(searchQuery))
+    }
+    val searchFieldValue = reconcileSearchTextFieldValue(searchFieldValueState, searchQuery)
     val resolvedSearchHint = searchHint ?: stringResource(R.string.topbar_search_hint)
 
-    BackHandler(enabled = isSearchExpanded) {
-        onSearchExpandedChange(false)
-        onSearchQueryChange("")
-        focusManager.clearFocus()
+    SideEffect {
+        if (searchFieldValueState != searchFieldValue) {
+            searchFieldValueState = searchFieldValue
+        }
     }
+
+    LaunchedEffect(searchInteractionSource, isSearchExpanded) {
+        searchInteractionSource.interactions.collect { interaction ->
+            if (interaction is PressInteraction.Press) {
+                focusRequester.requestFocus()
+                keyboardController?.show()
+            }
+        }
+    }
+
+    val pillDuration = searchTransitionMillis ?: 300
+    // A short handoff keeps the action icons from drawing over the incoming search hint.
+    val handoff = searchTransitionMillis?.let { it * 2 / 5 } ?: 0
 
     // 动画状态：使用 Alpha 而不是 Visibility，避免布局重排导致挤压搜索框
     val titleAlpha by animateFloatAsState(
         targetValue = if (isSearchExpanded) 0f else 1f,
-        animationSpec = tween(200),
+        animationSpec = when {
+            searchTransitionMillis == null -> tween(200)
+            isSearchExpanded -> tween(handoff)
+            else -> tween(pillDuration - handoff, delayMillis = handoff)
+        },
         label = "TitleAlpha"
     )
 
     val isLongTitle = title.length > 10
     val titleStyle = when {
         compact -> MaterialTheme.typography.titleLargeEmphasized
-        // Longer titles step down within the headline/title scale, never to body sizes.
-        title.length > 18 -> MaterialTheme.typography.titleLargeEmphasized
-        isLongTitle -> MaterialTheme.typography.headlineSmallEmphasized
-        else -> MaterialTheme.typography.headlineLargeEmphasized
+        title.length > 18 -> MaterialTheme.typography.bodyLarge
+        isLongTitle -> MaterialTheme.typography.titleMedium
+        else -> MaterialTheme.typography.headlineLarge
     }
     val pillReserve = if (isSearchExpanded) 0.dp else collapsedTitleEndPadding
-    val minimumHeight = if (compact) 72.dp else 88.dp
-    val horizontalPadding = if (compact) 16.dp else 24.dp
-    val verticalPadding = if (compact) 8.dp else 16.dp
-    val titleSpacing = if (compact) 8.dp else 16.dp
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = minimumHeight)
-            .padding(horizontal = horizontalPadding, vertical = verticalPadding),
+            .heightIn(min = if (compact) 72.dp else 88.dp)
+            .padding(horizontal = if (compact) 16.dp else 24.dp, vertical = if (compact) 8.dp else 16.dp),
         contentAlignment = Alignment.Center
     ) {
         // 1. 标题区 (在左侧，始终占位，只改变透明度)
@@ -117,7 +180,7 @@ fun ExpressiveTopBar(
                 .graphicsLayer { alpha = titleAlpha }
                 .padding(end = pillReserve),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(titleSpacing)
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp)
         ) {
             navigationIcon?.invoke()
             
@@ -164,29 +227,27 @@ fun ExpressiveTopBar(
                                 totalDrag = 0f
                             } else if (isSearchExpanded && totalDrag > threshold) {
                                 change.consume()
-                                onSearchExpandedChange(false)
-                                onSearchQueryChange("")
-                                focusManager.clearFocus()
+                                closeSearch()
                                 totalDrag = 0f
                             }
                         }
                     },
-                shape = CircleShape,
+                shape = RoundedCornerShape(50),
                 color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 0.dp
+                tonalElevation = 2.dp
             ) {
                 // 内容切换
-                val motionScheme = MaterialTheme.motionScheme
                 AnimatedContent(
                     targetState = isSearchExpanded,
+                    contentAlignment = if (searchTransitionMillis == null) Alignment.TopStart else Alignment.CenterEnd,
                     transitionSpec = {
-                        fadeIn(animationSpec = motionScheme.fastEffectsSpec())
-                            .togetherWith(fadeOut(animationSpec = motionScheme.fastEffectsSpec()))
+                        fadeIn(animationSpec = tween(pillDuration - handoff, delayMillis = handoff))
+                            .togetherWith(fadeOut(animationSpec = tween(if (searchTransitionMillis == null) pillDuration else handoff)))
                             .using(
                                 SizeTransform(
-                                    clip = false,
+                                    clip = searchTransitionMillis != null,
                                     sizeAnimationSpec = { _, _ ->
-                                        motionScheme.defaultSpatialSpec()
+                                        tween(pillDuration, easing = FastOutSlowInEasing)
                                     }
                                 )
                             )
@@ -216,15 +277,29 @@ fun ExpressiveTopBar(
                                     )
                                 }
                                 BasicTextField(
-                                    value = searchQuery,
-                                    onValueChange = onSearchQueryChange,
+                                    value = searchFieldValue,
+                                    enabled = isSearchExpanded,
+                                    onValueChange = { newValue ->
+                                        searchFieldValueState = newValue
+                                        if (newValue.text != searchQuery) {
+                                            onSearchQueryChange(newValue.text)
+                                        }
+                                    },
                                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                                         color = MaterialTheme.colorScheme.onSurface
                                     ),
                                     singleLine = true,
-                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                     keyboardOptions = keyboardOptions,
-                                    keyboardActions = keyboardActions,
+                                    keyboardActions = keyboardActions ?: KeyboardActions(
+                                        onDone = {
+                                            keyboardController?.hide()
+                                        },
+                                        onSearch = {
+                                            keyboardController?.hide()
+                                        },
+                                    ),
+                                    interactionSource = searchInteractionSource,
+                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                     modifier = Modifier.focusRequester(focusRequester)
                                 )
                             }
@@ -241,13 +316,9 @@ fun ExpressiveTopBar(
                                     }
                                 }
 
-                                IconButton(onClick = { 
-                                    onSearchExpandedChange(false)
-                                    onSearchQueryChange("")
-                                    focusManager.clearFocus()
-                                }) {
+                                IconButton(onClick = { closeSearch() }) {
                                     Icon(
-                                        imageVector = Icons.Default.ArrowForward, // 使用向右的箭头，表示收回方向
+                                        imageVector = Icons.AutoMirrored.Filled.ArrowForward, // 使用向右的箭头，表示收回方向
                                         contentDescription = stringResource(R.string.topbar_close_search),
                                         tint = MaterialTheme.colorScheme.onSurface
                                     )
@@ -255,15 +326,18 @@ fun ExpressiveTopBar(
                             }
                         }
                         
-                         LaunchedEffect(Unit) {
-                            focusRequester.requestFocus()
+                        LaunchedEffect(isSearchExpanded) {
+                            if (isSearchExpanded) {
+                                focusRequester.requestFocus()
+                                keyboardController?.show()
+                            }
                         }
                     } else {
-                        // 折叠状态：Action Buttons（留出右侧余量避免胶囊圆角裁切顶部红点徽标）
+                        // 折叠状态：Action Buttons
                         Row(
-                            modifier = Modifier.padding(start = 6.dp, end = 10.dp),
+                            modifier = Modifier.padding(horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(0.dp)
+                            horizontalArrangement = Arrangement.spacedBy(0.dp) // 紧凑排列
                         ) {
                             actions()
                         }

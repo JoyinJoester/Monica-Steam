@@ -85,7 +85,7 @@ class SteamTokenPageLockScopeGuardTest {
         assertTrue(backupRoutes.contains("WebDavBackupScreen("))
         assertTrue(activity.indexOf("val maFileTransferState = rememberSteamMaFileTransferState(") in
             0 until activity.indexOf("SteamStartupGate("))
-        assertEquals(2, activity.windowed("SteamAppLockGate(".length)
+        assertEquals(3, activity.windowed("SteamAppLockGate(".length)
             .count { it == "SteamAppLockGate(" })
     }
 

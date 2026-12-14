@@ -18,14 +18,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.*
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import takagi.ru.monica.R
+import takagi.ru.monica.ui.haptic.rememberHapticFeedback
 import kotlin.math.abs
 
 /**
@@ -59,6 +61,10 @@ fun SwipeActions(
     allowSwipeLeft: Boolean = true,
     allowSwipeRight: Boolean = true,
     contentShape: Shape? = null,
+    leftActionLabel: String = stringResource(R.string.swipe_action_delete),
+    leftActionIcon: ImageVector = Icons.Default.Delete,
+    leftActionColor: Color = MaterialTheme.colorScheme.errorContainer,
+    leftActionContentColor: Color = MaterialTheme.colorScheme.onErrorContainer,
     content: @Composable () -> Unit
 ) {
     // 使用非动画状态记录实时拖动偏移，避免高频创建协程
@@ -89,18 +95,7 @@ fun SwipeActions(
     }
 
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
-    
-    // Vibrator
-    val vibrator = remember {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            val vibratorManager = context.getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE) as? android.os.VibratorManager
-            vibratorManager?.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator
-        }
-    }
+    val swipeHaptic = rememberHapticFeedback()
     
     // 震动状态
     var hasVibratedLeft by remember { mutableStateOf(false) }
@@ -110,8 +105,9 @@ fun SwipeActions(
     var cardWidth by remember { mutableFloatStateOf(0f) }
     val maxSwipeDistance = 300f
     
-    // 统一圆角形状
-    val componentShape = contentShape ?: remember { RoundedCornerShape(16.dp) }
+    // The caller can supply the foreground card's exact shape so the swipe
+    // background and clipping never expose a second corner treatment.
+    val componentShape = contentShape ?: RoundedCornerShape(16.dp)
     
     // 弹性物理模型
     val springSpec = spring<Float>(
@@ -177,7 +173,7 @@ fun SwipeActions(
         if (allowSwipeLeft && totalOffset < 0) {
             Surface(
                 modifier = Modifier.fillMaxWidth().matchParentSize(),
-                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = backgroundAlpha),
+                color = leftActionColor.copy(alpha = backgroundAlpha),
                 shape = componentShape
             ) {
                 Box(contentAlignment = Alignment.CenterEnd) {
@@ -189,9 +185,9 @@ fun SwipeActions(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.onErrorContainer,
+                        Icon(leftActionIcon, null, tint = leftActionContentColor,
                             modifier = Modifier.size(24.dp).graphicsLayer { scaleX = iconScale; scaleY = iconScale })
-                        Text(stringResource(R.string.swipe_action_delete), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onErrorContainer)
+                        Text(leftActionLabel, style = MaterialTheme.typography.labelLarge, color = leftActionContentColor)
                     }
                 }
             }
@@ -246,13 +242,6 @@ fun SwipeActions(
 
                                 if (absX > horizontalTouchSlop && absX > absY * 1.5f) {
                                     if ((drag.x < 0f && !allowSwipeLeft) || (drag.x > 0f && !allowSwipeRight)) {
-                                        // A rejected horizontal swipe is still a gesture.
-                                        // Consume through release so the child's click cannot open details.
-                                        change.consume()
-                                        do {
-                                            val rejectedEvent = awaitPointerEvent()
-                                            rejectedEvent.changes.forEach { it.consume() }
-                                        } while (rejectedEvent.changes.any { it.pressed })
                                         return@awaitEachGesture
                                     }
                                     horizontalLocked = true
@@ -275,7 +264,6 @@ fun SwipeActions(
                                     wasCancelled = true
                                     dragEnded = true
                                 } else if (!change.pressed) {
-                                    change.consume()
                                     dragEnded = true
                                 } else {
                                     val dragAmount = change.positionChange().x
@@ -297,20 +285,10 @@ fun SwipeActions(
                                     val dynamicThreshold = cardWidth * 0.2f
                                     if (allowSwipeRight && dragOffset > dynamicThreshold && !hasVibratedRight) {
                                         hasVibratedRight = true
-                                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                                            vibrator?.vibrate(android.os.VibrationEffect.createWaveform(takagi.ru.monica.util.VibrationPatterns.TICK, -1))
-                                        } else {
-                                            @Suppress("DEPRECATION")
-                                            vibrator?.vibrate(20)
-                                        }
+                                        swipeHaptic.performPullThreshold()
                                     } else if (allowSwipeLeft && dragOffset < -dynamicThreshold && !hasVibratedLeft) {
                                         hasVibratedLeft = true
-                                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                                            vibrator?.vibrate(android.os.VibrationEffect.createWaveform(takagi.ru.monica.util.VibrationPatterns.TICK, -1))
-                                        } else {
-                                            @Suppress("DEPRECATION")
-                                            vibrator?.vibrate(20)
-                                        }
+                                        swipeHaptic.performPullThreshold()
                                     } else if (abs(dragOffset) < dynamicThreshold) {
                                         hasVibratedRight = false
                                         hasVibratedLeft = false

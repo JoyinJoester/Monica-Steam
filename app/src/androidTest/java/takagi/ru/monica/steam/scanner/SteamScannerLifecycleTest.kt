@@ -193,7 +193,7 @@ class SteamScannerLifecycleTest {
                 try { file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) } }
                 finally { bitmap.recycle() }
                 galleryRequestCode = null
-                compose.onNodeWithContentDescription(compose.activity.getString(R.string.steam_qr_album_select)).performClick()
+                compose.onNodeWithText(compose.activity.getString(R.string.steam_qr_album_select)).performClick()
                 compose.runOnIdle { registry.dispatchResult<Uri?>(requireNotNull(galleryRequestCode), Uri.fromFile(file)) }
             }
             select("https://example.invalid/not-a-steam-challenge")

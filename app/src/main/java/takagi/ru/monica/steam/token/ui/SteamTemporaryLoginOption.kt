@@ -1,15 +1,15 @@
 package takagi.ru.monica.steam.token.ui
 
+import takagi.ru.monica.ui.haptic.hapticSwitchToggleable
+import takagi.ru.monica.ui.haptic.MonicaSwitch as Switch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,7 +36,7 @@ internal fun SteamTemporaryLoginOption(
             modifier = Modifier.fillMaxWidth()
                 .testTag("temporary_login")
                 .clip(toggleShape)
-                .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+                .hapticSwitchToggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
         ) {
             Row(
                 Modifier.padding(horizontal = 12.dp, vertical = 10.dp),

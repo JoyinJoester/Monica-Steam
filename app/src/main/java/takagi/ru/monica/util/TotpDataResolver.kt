@@ -273,7 +273,6 @@ object TotpDataResolver {
             .substringBefore("?")
             .substringBefore("#")
             .trim()
-            .trim('/')
             .takeIf { it.isNotBlank() }
             ?: return null
         val decodedSecret = runCatching {

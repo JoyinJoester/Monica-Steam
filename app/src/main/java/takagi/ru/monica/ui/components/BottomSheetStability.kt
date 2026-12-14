@@ -6,6 +6,8 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalOverscrollFactory
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -13,14 +15,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ripple
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.Modifier
-import takagi.ru.monica.steam.navigation.liquidglass.ui.*
 
 @Composable
 internal fun BottomSheetAnimatedVisibility(
@@ -55,14 +56,23 @@ internal fun MonicaModalBottomSheet(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     tonalElevation: Dp = 0.dp,
     showDragHandle: Boolean = true,
+    contentWindowInsets: @Composable () -> WindowInsets = {
+        BottomSheetDefaults.modalWindowInsets
+    },
     content: @Composable ColumnScope.() -> Unit
 ) {
-    SteamGlassModalBottomSheet(
+    val contentIndication = LocalIndication.current
+    // Material 3 wraps the handle in a rectangular clickable/tooltip hit target. Its
+    // bounded state layer paints a square on hover/focus; retain the official handle
+    // actions while giving that hit target a round Material ripple instead.
+    CompositionLocalProvider(LocalIndication provides ripple(bounded = false, radius = 24.dp)) {
+    ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
         containerColor = containerColor,
         tonalElevation = tonalElevation,
+        contentWindowInsets = contentWindowInsets,
         dragHandle = if (showDragHandle) {
             {
                 BottomSheetDefaults.DragHandle(
@@ -74,9 +84,13 @@ internal fun MonicaModalBottomSheet(
             null
         },
         content = {
-            CompositionLocalProvider(LocalOverscrollFactory provides null) {
+            CompositionLocalProvider(
+                LocalOverscrollFactory provides null,
+                LocalIndication provides contentIndication,
+            ) {
                 content()
             }
         }
     )
+    }
 }

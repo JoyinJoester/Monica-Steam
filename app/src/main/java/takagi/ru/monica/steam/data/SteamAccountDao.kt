@@ -34,6 +34,14 @@ interface SteamAccountDao {
     @Update
     suspend fun update(account: SteamAccountEntity)
 
+    @Query("""UPDATE steam_accounts SET displayName = :displayName, groupName = :groupName,
+        tagsJson = :tagsJson, note = :note, pinned = :pinned, updatedAt = :updatedAt
+        WHERE id = :id AND createdAt = :createdAt""")
+    suspend fun updateOrganization(
+        id: Long, createdAt: Long, displayName: String, groupName: String?,
+        tagsJson: String, note: String, pinned: Boolean, updatedAt: Long
+    ): Int
+
     @Query("DELETE FROM steam_accounts WHERE id = :id")
     suspend fun deleteById(id: Long)
 

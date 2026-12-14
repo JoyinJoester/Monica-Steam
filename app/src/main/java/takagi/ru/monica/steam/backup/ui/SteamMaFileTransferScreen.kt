@@ -15,6 +15,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.Role
+import androidx.room.withTransaction
+import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
+import takagi.ru.monica.steam.data.SteamExportChoice
+import takagi.ru.monica.steam.data.SteamAccountRevision
+import takagi.ru.monica.steam.importer.SteamMaFileBackupCodec
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FolderOpen
@@ -52,7 +63,8 @@ import kotlinx.coroutines.withContext
 import takagi.ru.monica.R
 import takagi.ru.monica.security.SecurityManager
 import takagi.ru.monica.steam.backup.SteamMaFileZipCodec
-import takagi.ru.monica.steam.backup.SteamMaFileZipImport
+import takagi.ru.monica.steam.backup.SteamMaFileImportPlan
+import takagi.ru.monica.steam.backup.preview
 import takagi.ru.monica.steam.data.SteamAccountRepository
 import takagi.ru.monica.steam.data.SteamDatabase
 import takagi.ru.monica.steam.io.SteamSafWriter
@@ -68,40 +80,70 @@ internal fun SteamMaFileTransferScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val securityManager = remember(context) { SecurityManager(context.applicationContext) }
+    val database = remember(context) { SteamDatabase.getDatabase(context.applicationContext) }
     val repository = remember(context) {
         SteamAccountRepository(
-            SteamDatabase.getDatabase(context.applicationContext).steamAccountDao(),
+            database.steamAccountDao(),
             securityManager
         )
     }
     val codec = remember { SteamMaFileZipCodec() }
-    // The transfer page only needs a count. Decrypt credentials after export authorization.
+    // Export selection only reads labels. Load credentials after authorization.
     val accountCount by remember(context) {
-        SteamDatabase.getDatabase(context.applicationContext).steamAccountDao()
+        database.steamAccountDao()
             .observeAccounts().map { it.size }
     }.collectAsState(initial = 0)
+    var importPlan by remember { mutableStateOf<SteamMaFileImportPlan?>(null) }
+    var exportChoices by remember { mutableStateOf<List<SteamExportChoice>?>(null) }
     var isWorking by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     fun showError(error: Throwable?) {
-        errorMessage = error?.message?.takeIf(String::isNotBlank)
-            ?: context.getString(R.string.steam_mafile_operation_failed)
+        val changed = context.getString(R.string.steam_transfer_changed)
+        errorMessage = if (error?.message == changed) changed else context.getString(R.string.steam_mafile_operation_failed)
         statusMessage = null
     }
 
-    suspend fun importZip(bytes: ByteArray): SteamMaFileZipImport = withContext(Dispatchers.IO) {
-        val decoded = codec.decode(bytes)
-        decoded.payloads.forEach { repository.upsertFromMaFile(it) }
-        decoded
+    fun confirmImport(plan: SteamMaFileImportPlan, replace: Set<String>) {
+        importPlan = null
+        isWorking = true
+        scope.launch {
+            try {
+                val accepted = plan.accepted(replace)
+                withContext(Dispatchers.IO) {
+                    database.withTransaction {
+                        check(plan.isCurrent(repository.getAccounts())) {
+                            context.getString(R.string.steam_transfer_changed)
+                        }
+                        accepted.forEach { repository.upsertFromMaFile(it) }
+                    }
+                }
+                statusMessage = context.getString(
+                    R.string.steam_mafile_imported, accepted.size,
+                    plan.skipped + plan.conflicts.size - replace.size
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                showError(error)
+            } finally {
+                isWorking = false
+            }
+        }
     }
 
-    fun exportTo(uri: Uri) {
+    fun exportTo(uri: Uri, selection: Set<SteamAccountRevision>?) {
         scope.launch {
             isWorking = true
             try {
                 withContext(Dispatchers.IO) {
-                    val bytes = codec.encode(repository.getAccounts().filterNot { it.isTemporary })
+                    val accounts = checkNotNull(repository.exportAccounts(selection)) {
+                        context.getString(R.string.steam_transfer_changed)
+                    }
+                    val bytes = if (selection?.size == 1) {
+                        SteamMaFileBackupCodec.encode(accounts.single()).toByteArray(Charsets.UTF_8)
+                    } else codec.encode(accounts)
                     try {
                         check(SteamSafWriter.writeBytes(context, uri, bytes)) {
                             "Cannot open export destination"
@@ -110,7 +152,7 @@ internal fun SteamMaFileTransferScreen(
                         bytes.fill(0)
                     }
                 }
-                statusMessage = context.getString(R.string.steam_mafile_exported)
+                statusMessage = context.getString(if (selection?.size == 1) R.string.steam_export_done else R.string.steam_mafile_exported)
                 errorMessage = null
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -131,12 +173,12 @@ internal fun SteamMaFileTransferScreen(
                         it.readBytesLimited(SteamMaFileZipCodec.MAX_ARCHIVE_BYTES)
                     } ?: throw IOException("Cannot open mafile ZIP")
                 }
-                val imported = try { importZip(bytes) } finally { bytes.fill(0) }
-                statusMessage = context.getString(
-                    R.string.steam_mafile_imported,
-                    imported.payloads.size,
-                    imported.skippedEntries
-                )
+                importPlan = try {
+                    withContext(Dispatchers.IO) { codec.decode(bytes).preview(repository.getAccounts()) }
+                } finally {
+                    bytes.fill(0)
+                }
+                statusMessage = null
                 errorMessage = null
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -155,13 +197,40 @@ internal fun SteamMaFileTransferScreen(
             biometricEnabled = biometricEnabled,
             onAuthorized = {
                 transferState.exportDestination = null
-                exportTo(destination)
+                exportTo(destination, transferState.exportSelection())
             },
             onDismiss = { transferState.exportDestination = null },
             onUnavailable = {
                 transferState.exportDestination = null
                 showError(null)
             }
+        )
+    }
+
+    exportChoices?.let { choices ->
+        TransferChoiceDialog(
+            title = stringResource(R.string.steam_choose_export),
+            message = stringResource(R.string.steam_choose_export_hint),
+            options = choices.associate { it.revision to it.label },
+            allowEmpty = false,
+            onDismiss = { exportChoices = null },
+            onConfirm = { selection ->
+                exportChoices = null
+                transferState.launchExport(selection)
+            }
+        )
+    }
+    importPlan?.let { plan ->
+        val summary = stringResource(
+            R.string.steam_preview_zip_summary, plan.additions.size, plan.conflicts.size, plan.skipped
+        )
+        TransferChoiceDialog(
+            title = stringResource(R.string.steam_preview_zip),
+            message = if (plan.conflicts.isEmpty()) summary else summary + "\n" + stringResource(R.string.steam_overwrite_choice),
+            options = plan.conflicts.mapValues { (id, payload) -> "${payload.accountName} · $id" },
+            allowEmpty = plan.additions.isNotEmpty(),
+            onDismiss = { importPlan = null },
+            onConfirm = { confirmImport(plan, it) }
         )
     }
 
@@ -218,7 +287,7 @@ internal fun SteamMaFileTransferScreen(
                             onClick = {
                                 statusMessage = null
                                 errorMessage = null
-                                transferState.launchExport()
+                                transferState.launchExport(null)
                             },
                             enabled = !isWorking && transferState.exportDestination == null && accountCount > 0,
                             modifier = Modifier.fillMaxWidth()
@@ -227,6 +296,26 @@ internal fun SteamMaFileTransferScreen(
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.steam_backup_export))
                         }
+                        OutlinedButton(
+                            onClick = {
+                                statusMessage = null
+                                errorMessage = null
+                                isWorking = true
+                                scope.launch {
+                                    try {
+                                        exportChoices = withContext(Dispatchers.IO) { repository.exportChoices() }
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (error: Exception) {
+                                        showError(error)
+                                    } finally {
+                                        isWorking = false
+                                    }
+                                }
+                            },
+                            enabled = !isWorking && accountCount > 0,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(stringResource(R.string.steam_choose_export)) }
                         OutlinedButton(
                             onClick = {
                                 transferState.launchImport()
@@ -274,4 +363,43 @@ private fun java.io.InputStream.readBytesLimited(maxBytes: Int): ByteArray {
         output.write(buffer, 0, read)
     }
     return output.toByteArray()
+}
+
+@Composable
+private fun <T : Any> TransferChoiceDialog(
+    title: String,
+    message: String,
+    options: Map<T, String>,
+    allowEmpty: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (Set<T>) -> Unit
+) {
+    var checked by remember(options) { mutableStateOf(emptySet<T>()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 380.dp)) {
+                item { Text(message, Modifier.padding(bottom = 12.dp)) }
+                items(options.entries.toList()) { (key, label) ->
+                    val selected = key in checked
+                    Row(
+                        modifier = Modifier.fillMaxWidth().toggleable(selected, role = Role.Checkbox) {
+                            checked = if (it) checked + key else checked - key
+                        }.heightIn(min = 48.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(checked = selected, onCheckedChange = null)
+                        Text(label, Modifier.padding(start = 12.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = allowEmpty || checked.isNotEmpty(), onClick = { onConfirm(checked) }) {
+                Text(stringResource(R.string.confirm))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
 }

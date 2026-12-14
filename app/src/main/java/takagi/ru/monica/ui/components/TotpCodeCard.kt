@@ -1,13 +1,17 @@
 package takagi.ru.monica.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.ui.graphics.graphicsLayer
+import takagi.ru.monica.ui.nextSmoothTotpProgressTarget
+import takagi.ru.monica.ui.shouldResetSmoothTotpProgress
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassDropdownMenu as DropdownMenu
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -55,7 +59,7 @@ import takagi.ru.monica.util.TotpGenerator
 import takagi.ru.monica.util.TotpDataResolver
 import kotlin.math.PI
 import kotlin.math.sin
-import takagi.ru.monica.util.VibrationPatterns
+import takagi.ru.monica.ui.haptic.rememberHapticFeedback
 import takagi.ru.monica.bitwarden.sync.SyncStatus
 import takagi.ru.monica.ui.icons.UnmatchedIconFallback
 import takagi.ru.monica.ui.icons.shouldShowFallbackSlot
@@ -114,9 +118,18 @@ fun TotpCodeCard(
     }
     val totpData = remember(resolvedTotpData) { normalizeTotpData(resolvedTotpData) }
     
-    // 共享定时器（外部传入时不再单独启动）
-    val fallbackProgressTimeMillis = rememberTotpTickerMillis(settings.validatorSmoothProgress)
-    val progressTimeMillis = sharedProgressTimeMillis ?: fallbackProgressTimeMillis
+    // 列表页面提供共享秒级时间源时，卡片不再订阅 50ms 备用 ticker。
+    // 平滑视觉由进度条内部动画完成，验证码与卡片主体仅按秒更新。
+    val fallbackProgressTimeMillis = if (
+        sharedProgressTimeMillis == null && sharedTickSeconds == null
+    ) {
+        rememberTotpTickerMillis(smooth = false)
+    } else {
+        null
+    }
+    val progressTimeMillis = sharedProgressTimeMillis
+        ?: fallbackProgressTimeMillis
+        ?: ((sharedTickSeconds ?: System.currentTimeMillis() / 1000L) * 1000L)
     val progressSeconds = progressTimeMillis / 1000L
     val generationSeconds = sharedTickSeconds ?: progressSeconds
     val effectiveProgressTimeMillis = if (settings.validatorSmoothProgress) {
@@ -142,48 +155,56 @@ fun TotpCodeCard(
         onDispose { lifecycle.removeObserver(observer) }
     }
     
-    // 震动服务
-    val vibrator = remember {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-            val vibratorManager = context.getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE) as? android.os.VibratorManager
-            vibratorManager?.defaultVibrator
+    val haptic = rememberHapticFeedback()
+
+    // 同一个验证码周期内复用 HMAC 结果，倒计时仍按秒更新。
+    val timeOffset = if (totpData.otpType == OtpType.STEAM) 0 else settings.totpTimeOffset
+    val generationWindow = remember(
+        generationSeconds,
+        totpData.otpType,
+        totpData.counter,
+        totpData.period,
+        timeOffset,
+    ) {
+        if (totpData.otpType == OtpType.HOTP) {
+            totpData.counter
         } else {
-            @Suppress("DEPRECATION")
-            context.getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+            val periodSeconds = totpData.period.coerceAtLeast(1).toLong()
+            (generationSeconds + timeOffset.toLong()) / periodSeconds
         }
     }
     
-    // 根据当前秒数计算验证码/倒计时/进度
-    val currentCode = remember(generationSeconds, totpData, settings.totpTimeOffset) {
+    // 根据当前验证码周期计算验证码/倒计时/进度
+    val currentCode = remember(generationWindow, totpData, timeOffset) {
         when (totpData.otpType) {
             OtpType.HOTP -> TotpGenerator.generateOtp(totpData)
             else -> TotpGenerator.generateOtp(
                 totpData = totpData,
-                timeOffset = settings.totpTimeOffset,
+                timeOffset = timeOffset,
                 currentSeconds = generationSeconds
             )
         }
     }
     
     // 下一个验证码（用于倒计时结束前5秒内复制）
-    val nextCode = remember(generationSeconds, totpData, settings.totpTimeOffset) {
+    val nextCode = remember(generationWindow, totpData, timeOffset) {
         when (totpData.otpType) {
             OtpType.HOTP -> currentCode // HOTP 不支持下一个
             else -> TotpGenerator.generateOtp(
                 totpData = totpData,
-                timeOffset = settings.totpTimeOffset,
+                timeOffset = timeOffset,
                 currentSeconds = generationSeconds + totpData.period
             )
         }
     }
 
-    val remainingSeconds = remember(generationSeconds, totpData, settings.totpTimeOffset) {
+    val remainingSeconds = remember(generationSeconds, totpData, timeOffset) {
         if (totpData.otpType == OtpType.HOTP) {
             0
         } else {
             TotpGenerator.getRemainingSeconds(
                 period = totpData.period,
-                timeOffset = settings.totpTimeOffset,
+                timeOffset = timeOffset,
                 currentSeconds = generationSeconds
             )
         }
@@ -193,7 +214,7 @@ fun TotpCodeCard(
         generationSeconds,
         effectiveProgressTimeMillis,
         totpData,
-        settings.totpTimeOffset,
+        timeOffset,
         settings.validatorSmoothProgress
     ) {
         if (totpData.otpType == OtpType.HOTP) {
@@ -201,13 +222,13 @@ fun TotpCodeCard(
         } else {
             if (settings.validatorSmoothProgress) {
                 val periodMillis = (totpData.period * 1000L).coerceAtLeast(1000L)
-                val correctedMillis = effectiveProgressTimeMillis + (settings.totpTimeOffset * 1000L)
+                val correctedMillis = effectiveProgressTimeMillis + (timeOffset * 1000L)
                 val elapsedInPeriod = ((correctedMillis % periodMillis) + periodMillis) % periodMillis
                 (elapsedInPeriod.toFloat() / periodMillis.toFloat()).coerceIn(0f, 1f)
             } else {
                 TotpGenerator.getProgress(
                     period = totpData.period,
-                    timeOffset = settings.totpTimeOffset,
+                    timeOffset = timeOffset,
                     currentSeconds = generationSeconds
                 ).coerceIn(0f, 1f)
             }
@@ -223,23 +244,7 @@ fun TotpCodeCard(
             totpData.otpType != OtpType.HOTP && 
             remainingSeconds in 1..5) {
             
-            android.util.Log.d("TotpCodeCard", "Triggering vibration at ${remainingSeconds}s")
-            
-            vibrator?.let { vib ->
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    // 使用双击模式震动（比单次100ms更有节奏感）
-                    val effect = android.os.VibrationEffect.createWaveform(
-                        VibrationPatterns.TICK,
-                        -1  // 不重复
-                    )
-                    vib.vibrate(effect)
-                } else {
-                    // 旧版本使用简单震动
-                    @Suppress("DEPRECATION")
-                    vib.vibrate(VibrationPatterns.TICK, -1)
-                }
-                android.util.Log.d("TotpCodeCard", "Tick vibration executed at ${remainingSeconds}s")
-            } ?: android.util.Log.w("TotpCodeCard", "Vibrator is null")
+            haptic.performCountdownTick()
         }
     }
     
@@ -664,12 +669,18 @@ fun TotpCodeCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val shouldBlink = remainingSeconds <= 5 && totpData.otpType != OtpType.HOTP
+                val shouldBlink = remainingSeconds <= 5 && totpData.otpType != OtpType.HOTP && !LocalReduceAnimations.current
                 val blinkAlpha = if (shouldBlink) {
-                    if (((progressTimeMillis / 500L) % 2L) == 0L) 1f else 0.5f
-                } else {
-                    1f
-                }
+                    rememberInfiniteTransition(label = "totp_expiry").animateFloat(
+                        initialValue = 1f,
+                        targetValue = 0.5f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(durationMillis = 500, easing = LinearEasing),
+                            repeatMode = RepeatMode.Reverse
+                        ),
+                        label = "totp_expiry_alpha"
+                    )
+                } else null
                 
                 // 验证码（等宽字体）
                 // 统一进度条模式下放大验证码
@@ -710,7 +721,8 @@ fun TotpCodeCard(
                             totpData.otpType == OtpType.STEAM -> MaterialTheme.colorScheme.tertiary
                             remainingSeconds <= 5 -> MaterialTheme.colorScheme.error
                             else -> MaterialTheme.colorScheme.primary
-                        }.copy(alpha = blinkAlpha)
+                        },
+                        modifier = Modifier.graphicsLayer { alpha = blinkAlpha?.value ?: 1f }
                     )
                 }
                 
@@ -824,6 +836,7 @@ fun TotpCodeCard(
                                 color = progressColor,
                                 style = settings.validatorProgressBarStyle,
                                 smoothProgress = settings.validatorSmoothProgress,
+                                periodSeconds = totpData.period,
                                 trackColor = if (hasImmersiveBackground) {
                                     Color.White.copy(alpha = 0.28f)
                                 } else {
@@ -899,6 +912,7 @@ private fun M3EProgressIndicator(
     color: Color,
     style: ProgressBarStyle,
     smoothProgress: Boolean,
+    periodSeconds: Int,
     modifier: Modifier = Modifier,
     trackHeight: Dp = 12.dp,
     trackColor: Color? = null
@@ -907,48 +921,38 @@ private fun M3EProgressIndicator(
     val clampedProgress = safeProgress.coerceIn(0f, 1f)
     val reduceMotion = LocalReduceAnimations.current
     val resolvedWaveTrack = trackColor ?: MaterialTheme.colorScheme.surfaceContainerHighest
+    val animatedProgress = remember { Animatable(clampedProgress) }
+    LaunchedEffect(clampedProgress, smoothProgress, periodSeconds, reduceMotion) {
+        if (reduceMotion) {
+            animatedProgress.snapTo(clampedProgress)
+            return@LaunchedEffect
+        }
+        if (smoothProgress) {
+            if (shouldResetSmoothTotpProgress(animatedProgress.value, clampedProgress)) {
+                animatedProgress.snapTo(clampedProgress)
+            }
+            animatedProgress.animateTo(
+                targetValue = nextSmoothTotpProgressTarget(clampedProgress, periodSeconds),
+                animationSpec = tween(durationMillis = 1000, easing = LinearEasing),
+            )
+        } else {
+            animatedProgress.animateTo(
+                targetValue = clampedProgress,
+                animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+            )
+        }
+    }
+
     if (style == ProgressBarStyle.WAVE && !reduceMotion) {
-        val animatedWaveProgress by animateFloatAsState(
-            targetValue = clampedProgress,
-            animationSpec = tween(
-                durationMillis = if (smoothProgress) 50 else 280,
-                easing = if (smoothProgress) LinearEasing else FastOutSlowInEasing
-            ),
-            label = "m3e_wavy_progress"
-        )
         LinearWavyProgressIndicator(
-            progress = { animatedWaveProgress.coerceIn(0f, 1f) },
+            progress = { animatedProgress.value.coerceIn(0f, 1f) },
             modifier = modifier.height(trackHeight),
             color = color,
             trackColor = resolvedWaveTrack
         )
         return
     }
-    val animatedProgress by animateFloatAsState(
-        targetValue = clampedProgress,
-        animationSpec = tween(
-            durationMillis = if (smoothProgress) 50 else 280,
-            easing = if (smoothProgress) LinearEasing else FastOutSlowInEasing
-        ),
-        label = "m3e_progress"
-    )
-
-    val waveOffset = if (style == ProgressBarStyle.WAVE) {
-        val waveTransition = rememberInfiniteTransition(label = "m3e_wave")
-        waveTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 2f * PI.toFloat(),
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 2000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "m3e_wave_offset"
-        ).value
-    } else {
-        0f
-    }
-
-    val fillFraction = animatedProgress.coerceIn(0f, 1f)
+    val fillFraction = animatedProgress.value.coerceIn(0f, 1f)
     val resolvedTrackColor = trackColor
         ?: MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
 
@@ -988,11 +992,11 @@ private fun M3EProgressIndicator(
                     if (progressWidth > strokeWidth) {
                         val progressPath = Path().apply {
                             var x = 0f
-                            val startY = centerY + amplitude * sin(waveOffset)
+                            val startY = centerY
                             moveTo(0f, startY)
                             var safetySteps = 0
                             while (x <= progressWidth && safetySteps < 4000) {
-                                val phase = (x / wavelength) * 2f * PI.toFloat() + waveOffset
+                                val phase = (x / wavelength) * 2f * PI.toFloat()
                                 val y = centerY + amplitude * sin(phase)
                                 if (!y.isFinite()) break
                                 lineTo(x, y)

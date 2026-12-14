@@ -19,7 +19,7 @@ class SteamStandaloneDataBoundaryTest {
         assertTrue(activity.contains("SettingsViewModel(settingsManager)"))
         assertTrue(settings.contains("ColorSchemeSelectionScreen("))
         assertTrue(settings.contains("CustomColorSettingsScreen("))
-        assertTrue(settings.contains("R.string.color_scheme"))
+        assertTrue(settings.contains("onNavigateToCustomColors = { child = SteamSettingsChild.CUSTOM_COLORS }"))
         assertTrue(buildScript.contains("implementation libs.material"))
         assertFalse(buildScript.contains("compileOnly libs.material"))
     }
@@ -74,7 +74,7 @@ class SteamStandaloneDataBoundaryTest {
     }
 
     @Test
-    fun standaloneMdbxRouteSupportsLocalAndWebDav() {
+    fun standaloneMdbxRouteSupportsLocalWebDavAndOneDrive() {
         val activity = projectFile(
             "app/src/main/java/takagi/ru/monica/MonicaSteamActivity.kt"
         ).readText()
@@ -90,15 +90,15 @@ class SteamStandaloneDataBoundaryTest {
         assertTrue(activity.contains("MdbxLocalOpenScreen("))
         assertTrue(activity.contains("MdbxWebDavCreateScreen("))
         assertTrue(activity.contains("MdbxWebDavOpenScreen("))
-        assertFalse(activity.contains("MdbxOneDriveCreateScreen("))
-        assertFalse(activity.contains("MdbxOneDriveOpenScreen("))
-        assertTrue(activity.contains("oneDriveEnabled = false"))
+        assertTrue(activity.contains("MdbxOneDriveCreateScreen("))
+        assertTrue(activity.contains("MdbxOneDriveOpenScreen("))
+        assertTrue(activity.contains("oneDriveEnabled = true"))
         assertTrue(manager.contains("showWebDavSource = !localOnly"))
         assertTrue(manager.contains("showOneDriveSource = !localOnly && oneDriveEnabled"))
         assertTrue(steamScreen.contains("MdbxSourceType.LOCAL_INTERNAL"))
         assertTrue(steamScreen.contains("MdbxSourceType.LOCAL_EXTERNAL"))
         assertTrue(steamScreen.contains("MdbxSourceType.REMOTE_WEBDAV"))
-        assertFalse(steamScreen.contains("MdbxSourceType.REMOTE_ONEDRIVE"))
+        assertTrue(steamScreen.contains("MdbxSourceType.REMOTE_ONEDRIVE"))
     }
 
     @Test

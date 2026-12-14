@@ -8,7 +8,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -19,6 +18,8 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.launch
 import takagi.ru.monica.ui.haptic.rememberHapticFeedback
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 
 @Stable
 data class PullToSearchStateHandle(
@@ -26,7 +27,8 @@ data class PullToSearchStateHandle(
     val nestedScrollConnection: NestedScrollConnection,
     val onVerticalDrag: (Float) -> Unit,
     val onDragEnd: () -> Unit,
-    val onDragCancel: () -> Unit
+    val onDragCancel: () -> Unit,
+    val gestureModifier: Modifier = Modifier.nestedScroll(nestedScrollConnection)
 )
 
 @Composable
@@ -40,21 +42,19 @@ fun rememberPullToSearchState(
     val haptic = rememberHapticFeedback()
     val onSearchTriggeredState by rememberUpdatedState(onSearchTriggered)
     var currentOffset by remember { mutableFloatStateOf(0f) }
-    var thresholdFeedbackSent by remember { mutableStateOf(false) }
-    var searchTriggeredForPull by remember { mutableStateOf(false) }
+    val searchExpandedState by rememberUpdatedState(isSearchExpanded)
     val collapseAnimatable = remember { Animatable(0f) }
+    val gesture = remember {
+        PullSearchGestureState(
+            canTriggerSearch = { !searchExpandedState },
+            onSearchThresholdReached = { haptic.performPullThreshold() },
+            onSearchTriggered = { onSearchTriggeredState() },
+        )
+    }
 
     fun updateOffset(newOffset: Float) {
-        val oldOffset = currentOffset
         currentOffset = newOffset
-        if (oldOffset < searchTriggerDistance && currentOffset >= searchTriggerDistance) {
-            if (!thresholdFeedbackSent) {
-                thresholdFeedbackSent = true
-                haptic.performLightClick()
-            }
-        } else if (currentOffset < searchTriggerDistance) {
-            thresholdFeedbackSent = false
-        }
+        gesture.updatePull(currentOffset >= searchTriggerDistance)
     }
 
     fun interruptCollapseAnimation() {
@@ -85,23 +85,14 @@ fun rememberPullToSearchState(
         } finally {
             currentOffset = 0f
             collapseAnimatable.snapTo(0f)
-            thresholdFeedbackSent = false
-            searchTriggeredForPull = false
-        }
-    }
-
-    fun triggerSearchIfReady() {
-        if (
-            !isSearchExpanded &&
-            !searchTriggeredForPull &&
-            currentOffset >= searchTriggerDistance
-        ) {
-            searchTriggeredForPull = true
-            onSearchTriggeredState()
         }
     }
 
     fun onVerticalDrag(dragAmount: Float) {
+        if (searchExpandedState) return
+        // Empty content can use the drag callbacks without a nested scroll modifier.
+        if (!gesture.isGestureActive) gesture.beginGesture()
+        if (!gesture.canPull) return
         interruptCollapseAnimation()
         if (dragAmount < 0f) {
             updateOffset((currentOffset + dragAmount).coerceAtLeast(0f))
@@ -109,7 +100,7 @@ fun rememberPullToSearchState(
         }
         if (dragAmount == 0f) return
         updateOffset(
-            calculateDampedPullOffset(
+            calculateSearchPullOffset(
                 currentOffset = currentOffset,
                 dragDelta = dragAmount,
                 maxDragDistance = maxDragDistance
@@ -118,22 +109,24 @@ fun rememberPullToSearchState(
     }
 
     val onDragEnd: () -> Unit = {
+        gesture.releaseSearch()
         scope.launch {
-            triggerSearchIfReady()
             collapsePullOffsetSmoothly()
         }
     }
     val onDragCancel: () -> Unit = {
+        gesture.cancelGesture()
         scope.launch { collapsePullOffsetSmoothly() }
     }
 
     LaunchedEffect(isSearchExpanded) {
         if (isSearchExpanded) {
+            gesture.cancelGesture()
             collapsePullOffsetSmoothly()
         }
     }
 
-    val nestedScrollConnection = remember(isSearchExpanded, searchTriggerDistance, maxDragDistance) {
+    val nestedScrollConnection = remember(searchTriggerDistance, maxDragDistance) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (currentOffset > 0f && available.y < 0f) {
@@ -151,13 +144,15 @@ fun rememberPullToSearchState(
                 available: Offset,
                 source: NestedScrollSource
             ): Offset {
+                if (source != NestedScrollSource.UserInput || searchExpandedState) return Offset.Zero
+                gesture.onScroll(contentConsumed = consumed.y != 0f)
                 if (
                     available.y > 0f &&
-                    source == NestedScrollSource.UserInput
+                    gesture.canPull
                 ) {
                     interruptCollapseAnimation()
                     updateOffset(
-                        calculateDampedPullOffset(
+                        calculateSearchPullOffset(
                             currentOffset = currentOffset,
                             dragDelta = available.y,
                             maxDragDistance = maxDragDistance
@@ -169,14 +164,13 @@ fun rememberPullToSearchState(
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
-                triggerSearchIfReady()
+                gesture.releaseSearch()
                 collapsePullOffsetSmoothly()
                 return Velocity.Zero
             }
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                if (currentOffset > 0f) {
-                    triggerSearchIfReady()
+                if (!gesture.isGestureActive && currentOffset > 0f) {
                     collapsePullOffsetSmoothly()
                 }
                 return Velocity.Zero
@@ -187,6 +181,7 @@ fun rememberPullToSearchState(
     return PullToSearchStateHandle(
         currentOffset = currentOffset,
         nestedScrollConnection = nestedScrollConnection,
+        gestureModifier = Modifier.observePullSearchGesture(gesture).nestedScroll(nestedScrollConnection),
         onVerticalDrag = ::onVerticalDrag,
         onDragEnd = onDragEnd,
         onDragCancel = onDragCancel

@@ -36,7 +36,7 @@ class SteamUiScaleSettingsTest {
         assertTrue(provider.contains("SteamUiScalePreferences"))
         assertTrue(provider.contains("CompositionLocalProvider("))
         assertTrue(provider.contains("InterfaceScale.DEFAULT_PERCENT"))
-        assertTrue(provider.contains("ProvideMonicaInterfaceScale(scalePercent)"))
+        assertTrue(provider.contains("ProvideMonicaInterfaceScale(scalePercent, animationsEnabled = !reduceMotion)"))
         assertFalse(provider.contains("coerceAtMost(1f)"))
         val sharedProvider = projectFile(
             "app/src/main/java/takagi/ru/monica/ui/scale/InterfaceScaleProvider.kt"
@@ -74,8 +74,8 @@ class SteamUiScaleSettingsTest {
         assertTrue(content.contains("LocalDensity provides systemDensity"))
         assertTrue(content.contains("stateDescription"))
         assertTrue(content.contains("InterfaceScale.DEFAULT_PERCENT"))
-        assertTrue(content.contains("InterfaceScale.MIN_PERCENT.toFloat()"))
-        assertTrue(content.contains("InterfaceScale.MAX_PERCENT.toFloat()"))
+        assertTrue(content.contains("InterfaceScale.MIN_DISPLAY_PERCENT.toFloat()"))
+        assertTrue(content.contains("InterfaceScale.MAX_DISPLAY_PERCENT.toFloat()"))
     }
 
     @Test

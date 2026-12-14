@@ -92,6 +92,20 @@ internal fun SteamListChoiceChip(
     interactionSource: MutableInteractionSource? = null, leadingIcon: ImageVector? = null,
     selectedLeadingIcon: ImageVector? = leadingIcon, statusDotColor: Color? = null, animated: Boolean = true
 ) {
+    if (isSteamExpressiveStyle()) {
+        takagi.ru.monica.ui.components.MonicaExpressiveFilterChip(
+            selected = selected,
+            onClick = onClick,
+            label = label,
+            modifier = modifier.heightIn(min = 48.dp),
+            interactionSource = interactionSource,
+            leadingIcon = leadingIcon,
+            selectedLeadingIcon = selectedLeadingIcon,
+            statusDotColor = statusDotColor,
+            animated = animated && !LocalReduceAnimations.current
+        )
+        return
+    }
     val icon = if (selected) selectedLeadingIcon else leadingIcon
     SteamListFilterChip(
         selected = selected,

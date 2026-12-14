@@ -1,8 +1,10 @@
 package takagi.ru.monica.ui.screens
 
-import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassModalBottomSheet as ModalBottomSheet
-
 import android.util.DisplayMetrics
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import takagi.ru.monica.ui.animation.HighRefreshDuringMotion
+import takagi.ru.monica.ui.scale.LocalInterfaceScaleMoving
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,8 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
@@ -23,15 +23,19 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassModalBottomSheet as ModalBottomSheet
+import takagi.ru.monica.ui.components.MonicaSlider as Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.DisposableEffect
+import takagi.ru.monica.ui.scale.LocalInterfaceScalePreview
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,8 +82,11 @@ fun InterfaceScaleSettingsItem(
 fun InterfaceScaleSelectionSheet(
     currentPercent: Int,
     onPercentChanged: (Int) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    currentDisplayPercent: Int? = currentPercent
 ) {
+    val preview = LocalInterfaceScalePreview.current
+    DisposableEffect(preview) { onDispose { preview?.value = null } }
     val configuration = LocalConfiguration.current
     val systemDensity = remember(configuration.densityDpi, configuration.fontScale) {
         Density(
@@ -101,6 +108,8 @@ fun InterfaceScaleSelectionSheet(
                 currentPercent = currentPercent,
                 baseDensityDpi = configuration.densityDpi,
                 onPercentChanged = onPercentChanged,
+                currentDisplayPercent = currentDisplayPercent,
+                onPreview = { preview?.value = it },
                 onDismiss = onDismiss
             )
         }
@@ -112,26 +121,33 @@ private fun InterfaceScaleSheetContent(
     currentPercent: Int,
     baseDensityDpi: Int,
     onPercentChanged: (Int) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onPreview: (Int) -> Unit,
+    currentDisplayPercent: Int? = currentPercent
 ) {
-    val normalizedCurrentPercent = InterfaceScale.normalizePercent(currentPercent)
+    val interaction = remember { MutableInteractionSource() }
+    val dragging by interaction.collectIsDraggedAsState()
+    HighRefreshDuringMotion(dragging || LocalInterfaceScaleMoving.current)
+    val normalizedCurrentPercent = InterfaceScale.resolveSystemPercent(currentPercent, currentDisplayPercent)
     var draftPercent by remember(normalizedCurrentPercent) {
-        mutableIntStateOf(normalizedCurrentPercent)
+        mutableIntStateOf(currentDisplayPercent ?: InterfaceScale.displayPercent(normalizedCurrentPercent).roundToInt())
     }
+    var edited by remember(normalizedCurrentPercent) { mutableStateOf(false) }
     val effectiveDpi = InterfaceScale.calculateEffectiveDpi(
         baseDensityDpi = baseDensityDpi,
-        percent = draftPercent
+        percent = if (edited) InterfaceScale.resolveSystemPercent(currentPercent, draftPercent)
+            else normalizedCurrentPercent
     )
+    val displayPercent = draftPercent
     val currentStateDescription = stringResource(
         R.string.interface_scale_current,
-        draftPercent,
+        displayPercent,
         effectiveDpi
     )
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
             .navigationBarsPadding()
             .padding(start = 24.dp, end = 24.dp, bottom = 24.dp)
     ) {
@@ -173,7 +189,7 @@ private fun InterfaceScaleSheetContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "$draftPercent%",
+                    text = "${displayPercent}%",
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
@@ -188,21 +204,20 @@ private fun InterfaceScaleSheetContent(
         Spacer(modifier = Modifier.height(20.dp))
 
         Slider(
-            value = draftPercent.toFloat(),
+            interactionSource = interaction,
+            value = InterfaceScale.normalizeDisplayPercent(displayPercent).toFloat(),
             onValueChange = { value ->
-                draftPercent = value.roundToInt().coerceIn(
-                    InterfaceScale.MIN_PERCENT,
-                    InterfaceScale.MAX_PERCENT
-                )
+                edited = true
+                draftPercent = InterfaceScale.normalizeDisplayPercent(value.roundToInt())
+                onPreview(draftPercent)
             },
             onValueChangeFinished = {
-                if (draftPercent != normalizedCurrentPercent) {
+                if (currentDisplayPercent != draftPercent) {
                     onPercentChanged(draftPercent)
                 }
             },
-            valueRange = InterfaceScale.MIN_PERCENT.toFloat()..
-                InterfaceScale.MAX_PERCENT.toFloat(),
-            steps = InterfaceScale.MAX_PERCENT - InterfaceScale.MIN_PERCENT - 1,
+            valueRange = InterfaceScale.MIN_DISPLAY_PERCENT.toFloat()..InterfaceScale.MAX_DISPLAY_PERCENT.toFloat(),
+            steps = InterfaceScale.MAX_DISPLAY_PERCENT - InterfaceScale.MIN_DISPLAY_PERCENT - 1,
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics {
@@ -215,12 +230,12 @@ private fun InterfaceScaleSheetContent(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "${InterfaceScale.MIN_PERCENT}%",
+                text = "${InterfaceScale.MIN_DISPLAY_PERCENT}%",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "${InterfaceScale.MAX_PERCENT}%",
+                text = "${InterfaceScale.MAX_DISPLAY_PERCENT}%",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -230,10 +245,10 @@ private fun InterfaceScaleSheetContent(
 
         TextButton(
             onClick = {
+                edited = true
                 draftPercent = InterfaceScale.DEFAULT_PERCENT
-                if (normalizedCurrentPercent != InterfaceScale.DEFAULT_PERCENT) {
-                    onPercentChanged(InterfaceScale.DEFAULT_PERCENT)
-                }
+                onPreview(InterfaceScale.DEFAULT_PERCENT)
+                onPercentChanged(InterfaceScale.DEFAULT_PERCENT)
             },
             enabled = draftPercent != InterfaceScale.DEFAULT_PERCENT,
             modifier = Modifier.align(Alignment.End)

@@ -13,7 +13,7 @@ class PullToSearchStateGuardTest {
         ).readText()
 
         assertTrue(source.contains("currentOffset >= searchTriggerDistance"))
-        assertTrue(source.contains("performLightClick()"))
+        assertTrue(source.contains("performPullThreshold()"))
         assertTrue(source.contains("nestedScrollConnection"))
         assertTrue(source.contains("onVerticalDrag"))
         assertTrue(source.contains("collapsePullOffsetSmoothly"))

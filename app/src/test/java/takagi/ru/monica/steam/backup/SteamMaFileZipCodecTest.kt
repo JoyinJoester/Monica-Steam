@@ -59,6 +59,30 @@ class SteamMaFileZipCodecTest {
         assertEquals(2, restored.skippedEntries)
     }
 
+    @Test
+    fun previewRequiresExplicitReplacementAndRejectsStaleOrIncompleteRows() {
+        val saved = account(1, "76561198000000001", "saved")
+        val other = account(2, "76561198000000002", "other")
+        val archive = codec.decode(codec.encode(listOf(saved, other)))
+        val plan = archive.preview(listOf(saved))
+        assertEquals(listOf(other.steamId), plan.accepted(emptySet()).map { it.steamId })
+        assertEquals(2, plan.accepted(setOf(saved.steamId)).size)
+        assertTrue(plan.isCurrent(listOf(saved)))
+        assertTrue(!plan.isCurrent(listOf(saved.copy(updatedAt = saved.updatedAt + 1))))
+        val incomplete = archive.preview(listOf(saved.copy(revocationCode = "recovery")))
+        assertTrue(incomplete.conflicts.isEmpty())
+        assertEquals(1, incomplete.skipped)
+    }
+
+    @Test
+    fun duplicateSteamIdsAreSkippedInsteadOfChoosingOneByArchiveOrder() {
+        val account = account(1, "76561198000000001", "duplicate")
+        val archive = codec.decode(codec.encode(listOf(account, account)))
+        val plan = archive.preview(emptyList())
+        assertEquals(2, plan.skipped)
+        assertTrue(plan.accepted(emptySet()).isEmpty())
+    }
+
     private fun account(id: Long, steamId: String, name: String): SteamAccount {
         val now = System.currentTimeMillis()
         return SteamAccount(
