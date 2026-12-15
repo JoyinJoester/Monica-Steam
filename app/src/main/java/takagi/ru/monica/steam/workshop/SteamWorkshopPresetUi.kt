@@ -1,5 +1,8 @@
 package takagi.ru.monica.steam.workshop
 
+import takagi.ru.monica.ui.password.TopActionsMenuItem
+import takagi.ru.monica.ui.password.TopActionsMenuDivider
+import takagi.ru.monica.ui.components.OutlinedTextField
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
 
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassDropdownMenu as DropdownMenu
@@ -51,10 +54,10 @@ internal fun WorkshopPresetsPanel(
                             Icon(Icons.Default.ArrowDropDown, null, Modifier.size(20.dp))
                         }
                         DropdownMenu(expanded = creating, onDismissRequest = { creating = false }) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.workshop_preset_from_subscriptions)) },
+                            TopActionsMenuItem(text = { Text(stringResource(R.string.workshop_preset_from_subscriptions)) },
                                 leadingIcon = { Icon(Icons.Default.Checklist, null) }, enabled = canReadSubscriptions && !library.loading,
                                 onClick = { creating = false; create() })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.workshop_preset_from_code)) },
+                            TopActionsMenuItem(text = { Text(stringResource(R.string.workshop_preset_from_code)) },
                                 leadingIcon = { Icon(Icons.Default.FileDownload, null) }, enabled = !library.loading,
                                 onClick = { creating = false; importCode() })
                         }
@@ -89,20 +92,19 @@ internal fun WorkshopPresetsPanel(
                                 Icon(Icons.Default.MoreVert, stringResource(R.string.workshop_preset_manage_named, preset.name))
                             }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                DropdownMenuItem(text = { Text(stringResource(R.string.workshop_share)) },
+                                TopActionsMenuItem(text = { Text(stringResource(R.string.workshop_share)) },
                                     leadingIcon = { Icon(Icons.Default.Share, null) },
                                     onClick = { menu = false; share(preset) })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.workshop_preset_rename)) },
+                                TopActionsMenuItem(text = { Text(stringResource(R.string.workshop_preset_rename)) },
                                     leadingIcon = { Icon(Icons.Default.Edit, null) },
                                     enabled = !library.loading, onClick = { menu = false; rename(preset) })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.workshop_preset_update)) },
+                                TopActionsMenuItem(text = { Text(stringResource(R.string.workshop_preset_update)) },
                                     leadingIcon = { Icon(Icons.Default.Sync, null) },
                                     enabled = canReadSubscriptions && !library.loading, onClick = { menu = false; replace(preset) })
-                                HorizontalDivider()
-                                DropdownMenuItem(text = { Text(stringResource(R.string.workshop_preset_delete)) },
+                                TopActionsMenuDivider()
+                                TopActionsMenuItem(text = { Text(stringResource(R.string.workshop_preset_delete)) },
                                     leadingIcon = { Icon(Icons.Default.DeleteOutline, null) },
-                                    colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error,
-                                        leadingIconColor = MaterialTheme.colorScheme.error),
+                                    destructive = true,
                                     enabled = !library.loading, onClick = { menu = false; deleting = preset })
                             }
                         }

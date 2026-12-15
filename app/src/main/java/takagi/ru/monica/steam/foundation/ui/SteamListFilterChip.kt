@@ -1,6 +1,6 @@
 package takagi.ru.monica.steam.foundation.ui
 
-import androidx.compose.animation.core.animateDpAsState
+import takagi.ru.monica.ui.components.MonicaExpressiveFilterChip
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,15 +18,11 @@ import androidx.compose.material3.FilterChip as MaterialFilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SelectableChipColors
-import androidx.compose.material3.SelectableChipElevation
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import takagi.ru.monica.steam.navigation.liquidglass.ui.steamSheetGroupColor
@@ -39,28 +35,23 @@ internal fun SteamListFilterChip(
     selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit,
     modifier: Modifier = Modifier, enabled: Boolean = true,
     leadingIcon: (@Composable () -> Unit)? = null, trailingIcon: (@Composable () -> Unit)? = null,
-    shape: Shape = RoundedCornerShape(20.dp),
-    colors: SelectableChipColors = FilterChipDefaults.filterChipColors(),
-    elevation: SelectableChipElevation? = null, border: BorderStroke? = null,
     interactionSource: MutableInteractionSource? = null
 ) {
-    val palette = MaterialTheme.colorScheme
-    val expressive = isSteamExpressiveStyle()
-    val reduceMotion = LocalReduceAnimations.current
-    val targetCorner = if (expressive) {
-        if (selected) 24.dp else 14.dp
-    } else {
-        20.dp
+    if (isSteamExpressiveStyle()) {
+        MonicaExpressiveFilterChip(
+            selected = selected,
+            onClick = onClick,
+            label = label,
+            modifier = modifier.heightIn(min = 48.dp),
+            enabled = enabled,
+            leadingIcon = leadingIcon,
+            trailingIcon = trailingIcon,
+            interactionSource = interactionSource,
+            animated = !LocalReduceAnimations.current,
+        )
+        return
     }
-    val cornerRadius by animateDpAsState(
-        targetValue = targetCorner,
-        animationSpec = if (reduceMotion) {
-            androidx.compose.animation.core.snap()
-        } else {
-            MaterialTheme.motionScheme.fastSpatialSpec()
-        },
-        label = "steam_filter_chip_corner"
-    )
+    val palette = MaterialTheme.colorScheme
     MaterialFilterChip(
         selected = selected,
         onClick = onClick,
@@ -69,9 +60,9 @@ internal fun SteamListFilterChip(
         enabled = enabled,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
-        shape = RoundedCornerShape(cornerRadius),
+        shape = RoundedCornerShape(20.dp),
         colors = FilterChipDefaults.filterChipColors(
-            containerColor = if (expressive) palette.surfaceContainerHigh else steamSheetGroupColor(),
+            containerColor = steamSheetGroupColor(),
             labelColor = palette.onSurface,
             iconColor = palette.onSurfaceVariant,
             selectedContainerColor = palette.secondaryContainer,
@@ -93,7 +84,7 @@ internal fun SteamListChoiceChip(
     selectedLeadingIcon: ImageVector? = leadingIcon, statusDotColor: Color? = null, animated: Boolean = true
 ) {
     if (isSteamExpressiveStyle()) {
-        takagi.ru.monica.ui.components.MonicaExpressiveFilterChip(
+        MonicaExpressiveFilterChip(
             selected = selected,
             onClick = onClick,
             label = label,

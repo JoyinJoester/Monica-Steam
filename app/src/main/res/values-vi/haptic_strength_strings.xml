@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="haptic_feedback">Phản hồi xúc giác</string>
+    <string name="haptic_feedback_description">Rung khi kéo, nhấn giữ và các tương tác khác</string>
+    <string name="haptic_strength">Cường độ rung</string>
+    <string name="haptic_strength_description">0 = Tắt · 1 = Nhẹ · 2 = Mạnh</string>
+    <string name="haptic_unavailable">Thiết bị này không hỗ trợ rung hoặc hệ thống đã từ chối yêu cầu rung.</string>
+</resources>

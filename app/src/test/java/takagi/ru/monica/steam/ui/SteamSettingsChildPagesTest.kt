@@ -28,7 +28,8 @@ class SteamSettingsChildPagesTest {
         assertTrue(screen.contains("val appearanceEntryMatches = matchesSettingsItem("))
         assertTrue(screen.contains("if (showAdditionalDetails)"))
         assertTrue(screen.contains("compactHomeSections: List<SettingsNavigationSection>"))
-        assertTrue(screen.contains("visibleCompactHomeSections.forEach"))
+        assertTrue(screen.contains("visibleCompactHomeSections.chunked(resolvedColumns).forEach"))
+        assertTrue(screen.contains("rowSections.forEach"))
         assertTrue(screen.contains("settings_data_management_entry_title"))
         assertTrue(screen.contains("settings_appearance_entry_title"))
     }

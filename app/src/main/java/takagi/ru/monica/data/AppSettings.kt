@@ -571,6 +571,8 @@ data class AppSettings(
     val noteCodeBlockCollapseMode: NoteCodeBlockCollapseMode = NoteCodeBlockCollapseMode.BALANCED, // 笔记代码块折叠模式
     val autofillAuthRequired: Boolean = true, // 自动填充验证 - 默认开启
     val passwordFieldVisibility: PasswordFieldVisibility = PasswordFieldVisibility(), // 添加密码页面字段定制
+    val hapticFeedbackEnabled: Boolean = true,
+    val hapticFeedbackStrength: Int = 1,
     val reduceAnimations: Boolean = false, // 减少动画 - 解决部分设备（如 HyperOS 2/Android 15）动画卡顿问题
     val showAchievementSyncCard: Boolean = false, // 开发者选项：游戏库显示成就同步状态卡片
     val smartDeduplicationEnabled: Boolean = true, // 智能去重（在“所有”视图中合并显示相同密码）

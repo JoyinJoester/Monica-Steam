@@ -1,6 +1,8 @@
 package takagi.ru.monica.steam.network.optimization.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
+import takagi.ru.monica.ui.components.MonicaExpandableContent
+import takagi.ru.monica.ui.components.MonicaExpansionChevron
+import takagi.ru.monica.ui.components.OutlinedTextField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -21,7 +21,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import takagi.ru.monica.R
 import takagi.ru.monica.steam.network.optimization.domain.SteamHostsRuleError
 import takagi.ru.monica.steam.network.optimization.domain.SteamHostsRuleErrorReason
-import takagi.ru.monica.ui.LocalReduceAnimations
 
 @Composable
 internal fun SteamHostsAdvancedEditor(
@@ -48,7 +46,6 @@ internal fun SteamHostsAdvancedEditor(
     onSave: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val reduceAnimations = LocalReduceAnimations.current
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
@@ -102,8 +99,8 @@ internal fun SteamHostsAdvancedEditor(
                 )
             }
             IconButton(onClick = { onExpandedChange(!expanded) }) {
-                Icon(
-                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                MonicaExpansionChevron(
+                    expanded,
                     contentDescription = stringResource(
                         if (expanded) {
                             R.string.steam_network_optimization_collapse_editor
@@ -115,28 +112,15 @@ internal fun SteamHostsAdvancedEditor(
             }
         }
 
-        if (reduceAnimations) {
-            if (expanded) {
-                AdvancedEditorContent(
-                    value = value,
-                    onValueChange = onValueChange,
-                    hostCount = hostCount,
-                    error = error,
-                    hasChanges = hasChanges,
-                    onSave = onSave
-                )
-            }
-        } else {
-            AnimatedVisibility(visible = expanded) {
-                AdvancedEditorContent(
-                    value = value,
-                    onValueChange = onValueChange,
-                    hostCount = hostCount,
-                    error = error,
-                    hasChanges = hasChanges,
-                    onSave = onSave
-                )
-            }
+        MonicaExpandableContent(expanded) {
+            AdvancedEditorContent(
+                value = value,
+                onValueChange = onValueChange,
+                hostCount = hostCount,
+                error = error,
+                hasChanges = hasChanges,
+                onSave = onSave
+            )
         }
     }
 }

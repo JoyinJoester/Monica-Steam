@@ -89,7 +89,10 @@ internal fun buildMonicaSteamSettingsHomeSections(
                 subtitle = context.getString(R.string.steam_settings_navigation_description),
                 searchTexts = listOf(
                     context.getString(R.string.bottom_nav_settings),
-                    context.getString(R.string.reduce_animations)
+                    context.getString(R.string.reduce_animations),
+                    context.getString(R.string.haptic_feedback),
+                    context.getString(R.string.haptic_feedback_description),
+                    context.getString(R.string.haptic_strength)
                 ),
                 onClick = onOpenNavigation
             )

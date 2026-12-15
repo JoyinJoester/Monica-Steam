@@ -1,6 +1,13 @@
 package takagi.ru.monica.steam.friends.voice.ui
 
+import takagi.ru.monica.ui.password.TopActionsMenuItem
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassDropdownMenu as DropdownMenu
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +30,6 @@ import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -49,6 +55,26 @@ import takagi.ru.monica.steam.friends.voice.domain.SteamVoiceCallState
 import takagi.ru.monica.steam.friends.voice.domain.SteamVoiceAudioRoute
 import takagi.ru.monica.steam.friends.voice.domain.SteamVoiceConnectionState
 import takagi.ru.monica.steam.friends.voice.domain.SteamVoiceParticipant
+
+@Composable
+internal fun rememberSteamVoiceActionLauncher(): (() -> Unit) -> Unit {
+    val context = LocalContext.current
+    var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val action = pendingAction
+        pendingAction = null
+        if (granted) action?.invoke()
+    }
+    return { action ->
+        val permission = Manifest.permission.RECORD_AUDIO
+        if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
+            action()
+        } else {
+            pendingAction = action
+            launcher.launch(permission)
+        }
+    }
+}
 
 @Composable
 internal fun SteamVoiceStatusBanner(
@@ -283,7 +309,7 @@ private fun VoiceOutputMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
-            DropdownMenuItem(
+            TopActionsMenuItem(
                 text = { Text(if (state.outputMuted) "打开声音" else "静音声音") },
                 leadingIcon = {
                     Icon(
@@ -298,7 +324,7 @@ private fun VoiceOutputMenu(
             )
             if (onSelectAudioRoute != null) {
                 state.availableAudioRoutes.forEach { route ->
-                    DropdownMenuItem(
+                    TopActionsMenuItem(
                         text = {
                             val suffix = when {
                                 route == state.audioRoute -> " · 当前"

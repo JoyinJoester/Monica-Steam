@@ -1,5 +1,8 @@
 package takagi.ru.monica.steam.workshop
 
+import takagi.ru.monica.ui.password.TopActionsMenuItem
+import takagi.ru.monica.ui.password.TopActionsMenuDivider
+import takagi.ru.monica.ui.components.OutlinedTextField
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
 
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassDropdownMenu as DropdownMenu
@@ -21,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -82,7 +86,7 @@ internal fun WorkshopExportDialog(state: WorkshopExportState, gameName: String, 
             state.code?.let { code -> Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.workshop_share_actions)) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.workshop_share)) },
+                    TopActionsMenuItem(text = { Text(stringResource(R.string.workshop_share)) },
                         leadingIcon = { Icon(Icons.Default.Share, null) }, onClick = {
                             menu = false
                             val send = Intent(Intent.ACTION_SEND).apply {
@@ -92,7 +96,7 @@ internal fun WorkshopExportDialog(state: WorkshopExportState, gameName: String, 
                             }
                             context.startActivity(Intent.createChooser(send, context.getString(R.string.workshop_share)))
                         })
-                    savePreset?.let { save -> DropdownMenuItem(text = { Text(stringResource(R.string.workshop_preset_save_share)) },
+                    savePreset?.let { save -> TopActionsMenuItem(text = { Text(stringResource(R.string.workshop_preset_save_share)) },
                         leadingIcon = { Icon(Icons.Default.BookmarkAdd, null) }, onClick = { menu = false; save() }) }
                 }
             } }
@@ -278,41 +282,55 @@ internal fun WorkshopImportPreview(state: WorkshopImportState, accountName: Stri
         }
         Surface(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = clearance + 12.dp),
             tonalElevation = 3.dp, shadowElevation = 4.dp, shape = MaterialTheme.shapes.extraLarge) {
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.workshop_selected_count, selected.size), style = MaterialTheme.typography.titleSmall)
-                        if (dependencies) Text(stringResource(R.string.workshop_dependencies_included),
-                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Box {
-                        TextButton(onClick = { menu = true }) {
-                            Text(stringResource(R.string.workshop_import_actions))
-                            Icon(Icons.Default.ArrowDropDown, null, Modifier.size(20.dp))
+            BoxWithConstraints(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                val summary: @Composable (Modifier) -> Unit = { summaryModifier ->
+                    Row(summaryModifier, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.workshop_selected_count, selected.size), style = MaterialTheme.typography.titleSmall)
+                            if (dependencies) Text(stringResource(R.string.workshop_dependencies_included),
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.workshop_select_all)) },
-                                leadingIcon = { Icon(Icons.Default.SelectAll, null) },
-                                enabled = !state.loading && !busy && selected.size < eligible.size,
-                                onClick = { menu = false; selectAll(true) })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.workshop_clear_selection)) },
-                                leadingIcon = { Icon(Icons.Default.Deselect, null) },
-                                enabled = !state.loading && !busy && selected.isNotEmpty(),
-                                onClick = { menu = false; selectAll(false) })
-                            savePreset?.let { save -> DropdownMenuItem(text = { Text(stringResource(R.string.workshop_preset_save_share)) },
-                                leadingIcon = { Icon(Icons.Default.BookmarkAdd, null) }, onClick = { menu = false; save() }) }
-                            HorizontalDivider()
-                            DropdownMenuItem(text = { Text(stringResource(R.string.workshop_with_dependencies)) }, enabled = !busy,
-                                trailingIcon = { Checkbox(checked = dependencies, onCheckedChange = null, enabled = !busy) },
-                                onClick = { changeDependencies(!dependencies); menu = false })
+                        Box {
+                            TextButton(onClick = { menu = true }) {
+                                Text(stringResource(R.string.workshop_import_actions))
+                                Icon(Icons.Default.ArrowDropDown, null, Modifier.size(20.dp))
+                            }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                TopActionsMenuItem(text = { Text(stringResource(R.string.workshop_select_all)) },
+                                    leadingIcon = { Icon(Icons.Default.SelectAll, null) },
+                                    enabled = !state.loading && !busy && selected.size < eligible.size,
+                                    onClick = { menu = false; selectAll(true) })
+                                TopActionsMenuItem(text = { Text(stringResource(R.string.workshop_clear_selection)) },
+                                    leadingIcon = { Icon(Icons.Default.Deselect, null) },
+                                    enabled = !state.loading && !busy && selected.isNotEmpty(),
+                                    onClick = { menu = false; selectAll(false) })
+                                savePreset?.let { save -> TopActionsMenuItem(text = { Text(stringResource(R.string.workshop_preset_save_share)) },
+                                    leadingIcon = { Icon(Icons.Default.BookmarkAdd, null) }, onClick = { menu = false; save() }) }
+                                TopActionsMenuDivider()
+                                TopActionsMenuItem(text = { Text(stringResource(R.string.workshop_with_dependencies)) }, enabled = !busy,
+                                    trailingIcon = { Checkbox(checked = dependencies, onCheckedChange = null, enabled = !busy) },
+                                    onClick = { changeDependencies(!dependencies); menu = false })
+                            }
                         }
                     }
                 }
-                Button(onClick = { subscribe(dependencies) }, enabled = !busy && !state.loading && state.failure == null && selected.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(if (selected == eligible) R.string.workshop_subscribe_all_count else R.string.workshop_subscribe_selected_count,
-                        selected.size), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val subscribeButton: @Composable (Modifier) -> Unit = { buttonModifier ->
+                    Button(onClick = { subscribe(dependencies) }, enabled = !busy && !state.loading && state.failure == null && selected.isNotEmpty(),
+                        modifier = buttonModifier) {
+                        Text(stringResource(if (selected == eligible) R.string.workshop_subscribe_all_count else R.string.workshop_subscribe_selected_count,
+                            selected.size), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                if (maxWidth >= 560.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        summary(Modifier.weight(1f))
+                        subscribeButton(Modifier.widthIn(max = this@BoxWithConstraints.maxWidth * 0.4f))
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        summary(Modifier.fillMaxWidth())
+                        subscribeButton(Modifier.fillMaxWidth())
+                    }
                 }
             }
         }

@@ -1,5 +1,8 @@
 package takagi.ru.monica.ui.screens
 
+import takagi.ru.monica.ui.components.MonicaExpandableContent
+import takagi.ru.monica.ui.components.MonicaExpansionChevron
+import takagi.ru.monica.ui.haptic.MonicaSwitch as Switch
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassModalBottomSheet as ModalBottomSheet
 
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
@@ -10,7 +13,10 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import takagi.ru.monica.ui.haptic.hapticSwitchToggleable
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import takagi.ru.monica.ui.components.SettingsContentRow
+import takagi.ru.monica.ui.components.localExpressiveMotionEnabled
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -80,11 +86,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import takagi.ru.monica.data.SecureItem
@@ -242,6 +244,28 @@ fun SettingsScreen(
     var developerPasswordError by remember { mutableStateOf(false) }
     var showWeakBiometricWarning by remember { mutableStateOf(false) }
     var settingsSearchQuery by rememberSaveable { mutableStateOf("") }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var requestSearchKeyboard by remember { mutableStateOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val searchScrollState = rememberScrollState()
+    val searchProgress = animateFloatAsState(
+        targetValue = if (searchOpen) 1f else 0f,
+        animationSpec = if (localExpressiveMotionEnabled()) androidx.compose.animation.core.tween(240)
+            else androidx.compose.animation.core.snap(),
+        label = "settingsSearchExpand"
+    )
+    val blurState = if (isHomeMode) rememberSettingsBackdropBlurState() else null
+    val searchVisible by remember(searchProgress) { derivedStateOf { searchProgress.value > 0f } }
+    val closeSearch = {
+        keyboard?.hide()
+        requestSearchKeyboard = false
+        searchOpen = false
+        settingsSearchQuery = ""
+    }
+    BackHandler(enabled = searchOpen, onBack = closeSearch)
+    LaunchedEffect(settingsSearchQuery) {
+        if (searchOpen) searchScrollState.scrollTo(0)
+    }
     val settingsVersionNumber = context.getString(
         R.string.settings_version_number,
         BuildConfig.VERSION_NAME.ifBlank { BuildConfig.FULL_VERSION_NAME }
@@ -707,7 +731,7 @@ fun SettingsScreen(
     }
     val homeHeaderPullState = rememberPullToActionState(
         enabled = onHomeHeaderPullTriggered != null &&
-            settingsSearchQuery.isBlank() &&
+            !searchOpen && settingsSearchQuery.isBlank() &&
             showHomeHeaderContent,
         triggerDistance = homeHeaderPullTriggerDistancePx,
         maxDragDistance = homeHeaderPullMaxDistancePx,
@@ -971,6 +995,30 @@ fun SettingsScreen(
     
     Scaffold(
         modifier = modifier,
+        floatingActionButtonPosition = FabPosition.Center,
+        floatingActionButton = {
+            if (blurState != null) {
+                SettingsFloatingSearchDock(
+                    searchOpen = searchOpen,
+                    expandProgress = searchProgress,
+                    query = settingsSearchQuery,
+                    blurState = blurState,
+                    requestKeyboardOnOpen = requestSearchKeyboard,
+                    onKeyboardRequested = { requestSearchKeyboard = false },
+                    drawInvalidationRead = { searchScrollState.value + settingsSearchQuery.hashCode() },
+                    onOpenSearch = {
+                        searchOpen = true
+                        requestSearchKeyboard = true
+                    },
+                    onQueryChange = { settingsSearchQuery = it },
+                    onCloseSearch = closeSearch,
+                    onSubmitSearch = { keyboard?.hide() },
+                    modifier = Modifier.windowInsetsPadding(
+                        WindowInsets.ime.union(WindowInsets(bottom = contentBottomPadding))
+                    )
+                )
+            }
+        },
         topBar = if (showTopBar) {
             {
                 // 使用自定义顶部栏以减小高度
@@ -986,7 +1034,7 @@ fun SettingsScreen(
                             .padding(horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = onNavigateBack) {
+                        IconButton(onClick = if (searchOpen) closeSearch else onNavigateBack) {
                             Icon(Icons.Default.ArrowBack, contentDescription = context.getString(R.string.back))
                         }
                         
@@ -1018,7 +1066,10 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(homeHeaderPullState.nestedScrollConnection)
-                .verticalScroll(scrollState)
+                .then(if (blurState != null && (searchOpen || searchVisible)) {
+                    Modifier.recordSettingsBackdropForBlur(blurState)
+                } else Modifier)
+                .verticalScroll(if (searchOpen) searchScrollState else scrollState)
         ) {
             // Top padding spacer for edge-to-edge scrolling
             Spacer(modifier = Modifier.height(paddingValues.calculateTopPadding()))
@@ -1033,13 +1084,6 @@ fun SettingsScreen(
                         homeHeaderPullState.isArmed
                     )
                 }
-            }
-
-            if (isHomeMode) {
-                SettingsSearchField(
-                    query = settingsSearchQuery,
-                    onQueryChange = { settingsSearchQuery = it }
-                )
             }
 
             if (isHomeMode) {
@@ -1555,7 +1599,9 @@ fun SettingsScreen(
             // Bottom padding spacer for edge-to-edge scrolling
             Spacer(
                 modifier = Modifier.height(
-                    paddingValues.calculateBottomPadding() + contentBottomPadding
+                    paddingValues.calculateBottomPadding() + if (isHomeMode) {
+                        maxOf(contentBottomPadding, WindowInsets.ime.asPaddingValues().calculateBottomPadding()) + 80.dp
+                    } else contentBottomPadding
                 )
             )
         }
@@ -2278,6 +2324,7 @@ fun SettingsScreen(
                 // Password Validation
                 OutlinedTextField(
                     value = clearDataPasswordInput,
+                    saveTextState = false,
                     onValueChange = { clearDataPasswordInput = it },
                     label = { Text(context.getString(R.string.enter_master_password_to_confirm)) },
                     singleLine = true,
@@ -2491,19 +2538,9 @@ fun SettingsSection(
     title: String,
     content: @Composable () -> Unit
 ) {
-    Column {
-        if (title.isNotBlank()) Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 8.dp)
-        )
-        SettingsGroup(content = content)
-        Spacer(modifier = Modifier.height(8.dp))
-    }
+    SettingsGroup(title = title, modifier = Modifier.padding(vertical = 8.dp), content = content)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsItem(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -2514,65 +2551,21 @@ fun SettingsItem(
     trailingContent: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val isInSection = LocalSettingsSectionContent.current
-    Card(
+    SettingsContentRow(
+        icon = icon,
+        title = title,
+        subtitle = subtitle,
         onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = if (isInSection) 0.dp else 16.dp,
-                vertical = if (isInSection) 0.dp else 4.dp
-            ),
-        shape = RoundedCornerShape(if (isInSection) 10.dp else 16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isInSection) {
-                MaterialTheme.colorScheme.surfaceContainer
-            } else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(24.dp)
-            )
-            
-            Spacer(modifier = Modifier.width(16.dp))
-            
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            
-            if (trailingContent != null) {
-                trailingContent()
-            } else {
-                Icon(
-                    imageVector = Icons.Default.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
+        iconTint = iconTint,
+        trailing = trailingContent,
+        modifier = modifier.settingsRowPadding()
+    )
 }
 
-/**
- * 带开关的设置项组件
- */
+@Composable
+private fun Modifier.settingsRowPadding(): Modifier =
+    if (LocalSettingsSectionContent.current) this else padding(horizontal = 16.dp, vertical = 4.dp)
+
 @Composable
 fun SettingsItemWithSwitch(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -2581,71 +2574,20 @@ fun SettingsItemWithSwitch(
     checked: Boolean,
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
-    iconTint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary
+    iconTint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
+    feedbackOnEnable: Boolean = false
 ) {
-    val isInSection = LocalSettingsSectionContent.current
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = if (isInSection) 0.dp else 16.dp,
-                vertical = if (isInSection) 0.dp else 4.dp
-            ),
-        shape = RoundedCornerShape(if (isInSection) 10.dp else 16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (enabled && isInSection) {
-                MaterialTheme.colorScheme.surfaceContainer
-            } else if (enabled) {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.1f)
-            }
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .hapticSwitchToggleable(checked, enabled = enabled, onValueChange = onCheckedChange)
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (enabled) iconTint else iconTint.copy(alpha = 0.38f),
-                modifier = Modifier.size(24.dp)
-            )
-            
-            Spacer(modifier = Modifier.width(16.dp))
-            
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (enabled) {
-                        LocalContentColor.current
-                    } else {
-                        LocalContentColor.current.copy(alpha = 0.38f)
-                    }
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (enabled) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                    }
-                )
-            }
-            
-            takagi.ru.monica.ui.haptic.MonicaSwitch(
-                checked = checked,
-                onCheckedChange = null,
-                enabled = enabled
-            )
-        }
-    }
+    SettingsContentRow(
+        icon = icon,
+        title = title,
+        subtitle = subtitle,
+        checked = checked,
+        enabled = enabled,
+        onCheckedChange = onCheckedChange,
+        feedbackOnEnable = feedbackOnEnable,
+        iconTint = iconTint,
+        modifier = Modifier.settingsRowPadding()
+    )
 }
 
 /**
@@ -2894,50 +2836,6 @@ fun AppearanceSelectionSheet(
     }
 }
 
-@Composable
-fun LanguageSelectionDialog(
-    currentLanguage: Language,
-    onLanguageSelected: (Language) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val context = LocalContext.current
-    
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(context.getString(R.string.language)) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-            ) {
-                Language.values().forEach { language ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onLanguageSelected(language) }
-                            .padding(horizontal = 4.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = language == currentLanguage,
-                            onClick = { onLanguageSelected(language) }
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(getLanguageDisplayName(language, context))
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(context.getString(R.string.ok))
-            }
-        }
-    )
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AutoLockSelectionSheet(
@@ -3045,17 +2943,6 @@ private fun getAppearanceDisplayName(
         context.getString(R.string.appearance_with_oled_subtitle, themeLabel)
     } else {
         themeLabel
-    }
-}
-
-private fun getLanguageDisplayName(language: Language, context: android.content.Context): String {
-    return when (language) {
-        Language.SYSTEM -> context.getString(R.string.language_system)
-        Language.ENGLISH -> context.getString(R.string.language_english)
-        Language.CHINESE -> context.getString(R.string.language_chinese)
-        Language.VIETNAMESE -> context.getString(R.string.language_vietnamese)
-        Language.JAPANESE -> context.getString(R.string.language_japanese)
-        Language.RUSSIAN -> context.getString(R.string.language_russian)
     }
 }
 
@@ -3334,17 +3221,7 @@ fun NotificationValidatorCard(
             }
             
             // Expanded Content
-            AnimatedVisibility(
-                visible = expanded && enabled,
-                enter = slideInHorizontally(
-                    initialOffsetX = { fullWidth -> fullWidth },
-                    animationSpec = tween(220)
-                ),
-                exit = slideOutHorizontally(
-                    targetOffsetX = { fullWidth -> fullWidth / 3 },
-                    animationSpec = tween(180)
-                )
-            ) {
+            MonicaExpandableContent(expanded && enabled) {
                 Column {
                     Divider(modifier = Modifier.padding(horizontal = 16.dp))
 
@@ -3495,25 +3372,15 @@ private fun CommonAccountCard() {
                     )
                 }
                 
-                Icon(
-                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                MonicaExpansionChevron(
+                    expanded,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             
             // Expanded Content
-            AnimatedVisibility(
-                visible = expanded,
-                enter = slideInHorizontally(
-                    initialOffsetX = { fullWidth -> fullWidth },
-                    animationSpec = tween(220)
-                ),
-                exit = slideOutHorizontally(
-                    targetOffsetX = { fullWidth -> fullWidth / 3 },
-                    animationSpec = tween(180)
-                )
-            ) {
+            MonicaExpandableContent(expanded) {
                 Column {
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
 
@@ -3530,6 +3397,7 @@ private fun CommonAccountCard() {
                         // 常用邮箱
                         OutlinedTextField(
                             value = email,
+                            saveTextState = false,
                             onValueChange = { email = it },
                             label = { Text(context.getString(R.string.common_account_email)) },
                             placeholder = { Text("name@example.com") },
@@ -3542,6 +3410,7 @@ private fun CommonAccountCard() {
                         // 常用手机号
                         OutlinedTextField(
                             value = phone,
+                            saveTextState = false,
                             onValueChange = { if (it.all { c -> c.isDigit() } && it.length <= 15) phone = it },
                             label = { Text(context.getString(R.string.common_account_phone)) },
                             placeholder = { Text("13800000000") },
@@ -3555,6 +3424,7 @@ private fun CommonAccountCard() {
                         // 常用用户名
                         OutlinedTextField(
                             value = username,
+                            saveTextState = false,
                             onValueChange = { username = it },
                             label = { Text(context.getString(R.string.common_account_username)) },
                             placeholder = { Text(context.getString(R.string.common_account_username_hint)) },

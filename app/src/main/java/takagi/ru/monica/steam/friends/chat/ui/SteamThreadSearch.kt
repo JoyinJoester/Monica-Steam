@@ -1,5 +1,7 @@
 package takagi.ru.monica.steam.friends.chat.ui
 
+import takagi.ru.monica.ui.password.TopActionsMenuItem
+import takagi.ru.monica.ui.password.TopActionsMenuDivider
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassModalBottomSheet as ModalBottomSheet
 
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassDropdownMenu as DropdownMenu
@@ -88,14 +90,14 @@ internal fun SteamThreadSearchHeader(state: SteamThreadSearchState, items: List<
                 }
                 DropdownMenu(expanded = filtersOpen, onDismissRequest = { filtersOpen = false }) {
                     SteamChatHistoryRange.entries.forEach { range ->
-                        DropdownMenuItem(text = { Text((if (state.range == range) "✓ " else "") + steamHistoryRangeLabel(range)) },
+                        TopActionsMenuItem(text = { Text((if (state.range == range) "✓ " else "") + steamHistoryRangeLabel(range)) },
                             onClick = { state.range = range; filtersOpen = false })
                     }
-                    HorizontalDivider()
-                    DropdownMenuItem(text = { Text(stringResource(R.string.steam_thread_all_senders)) },
+                    TopActionsMenuDivider()
+                    TopActionsMenuItem(text = { Text(stringResource(R.string.steam_thread_all_senders)) },
                         onClick = { state.sender = null; filtersOpen = false })
                     steamChatHistorySenders(items).forEach { (sender, _) ->
-                        DropdownMenuItem(text = { Text((if (state.sender == sender) "✓ " else "") + sender) },
+                        TopActionsMenuItem(text = { Text((if (state.sender == sender) "✓ " else "") + sender) },
                             onClick = { state.sender = sender; filtersOpen = false })
                     }
                 }

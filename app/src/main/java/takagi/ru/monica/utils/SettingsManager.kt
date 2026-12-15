@@ -266,6 +266,8 @@ class SettingsManager(private val context: Context) {
         private val PRESET_CUSTOM_FIELDS_KEY = stringPreferencesKey("preset_custom_fields")
         
         // 减少动画 - 解决部分设备动画卡顿问题
+        private val HAPTIC_FEEDBACK_ENABLED_KEY = booleanPreferencesKey("haptic_feedback_enabled")
+        private val HAPTIC_FEEDBACK_STRENGTH_KEY = intPreferencesKey("haptic_feedback_strength")
         private val REDUCE_ANIMATIONS_KEY = booleanPreferencesKey("reduce_animations")
         private val SHOW_ACHIEVEMENT_SYNC_CARD_KEY = booleanPreferencesKey("show_achievement_sync_card")
 
@@ -693,6 +695,8 @@ class SettingsManager(private val context: Context) {
                 addressInfo = preferences[FIELD_ADDRESS_INFO_KEY] ?: true,
                 paymentInfo = preferences[FIELD_PAYMENT_INFO_KEY] ?: true
             ),
+            hapticFeedbackEnabled = preferences[HAPTIC_FEEDBACK_ENABLED_KEY] ?: true,
+            hapticFeedbackStrength = (preferences[HAPTIC_FEEDBACK_STRENGTH_KEY] ?: 1).coerceIn(1, 2),
             reduceAnimations = preferences[REDUCE_ANIMATIONS_KEY] ?: false,
             showAchievementSyncCard = preferences[SHOW_ACHIEVEMENT_SYNC_CARD_KEY] ?: false,
             smartDeduplicationEnabled = preferences[SMART_DEDUPLICATION_ENABLED_KEY] ?: true,
@@ -1662,6 +1666,18 @@ class SettingsManager(private val context: Context) {
         dataStore.edit { preferences ->
             preferences[REDUCE_ANIMATIONS_KEY] = enabled
         }
+    }
+
+    suspend fun updateHapticFeedbackStrength(strength: Int) {
+        val value = strength.coerceIn(0, 2)
+        dataStore.edit { preferences ->
+            preferences[HAPTIC_FEEDBACK_ENABLED_KEY] = value > 0
+            if (value > 0) preferences[HAPTIC_FEEDBACK_STRENGTH_KEY] = value
+        }
+    }
+
+    suspend fun updateHapticFeedbackEnabled(enabled: Boolean) {
+        dataStore.edit { it[HAPTIC_FEEDBACK_ENABLED_KEY] = enabled }
     }
 
     suspend fun updateShowAchievementSyncCard(enabled: Boolean) {

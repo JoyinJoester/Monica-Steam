@@ -1,7 +1,8 @@
 package takagi.ru.monica.steam.network.optimization.ui.components
 
+import takagi.ru.monica.ui.password.TopActionsMenuDivider
+import takagi.ru.monica.ui.password.TopActionsMenuItem
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
@@ -9,8 +10,6 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import takagi.ru.monica.R
 import takagi.ru.monica.ui.password.MonicaTopActionsDropdownMenu
 
@@ -51,7 +49,7 @@ internal fun SteamHostsActionsMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
-            DropdownMenuItem(
+            TopActionsMenuItem(
                 text = { Text(stringResource(R.string.steam_network_static_hosts_builtin_apply)) },
                 leadingIcon = { Icon(Icons.Default.FileDownload, contentDescription = null) },
                 onClick = {
@@ -59,11 +57,8 @@ internal fun SteamHostsActionsMenu(
                     onUseBuiltInPreset()
                 }
             )
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            )
-            DropdownMenuItem(
+            TopActionsMenuDivider()
+            TopActionsMenuItem(
                 text = { Text(stringResource(R.string.steam_network_optimization_import_file)) },
                 leadingIcon = { Icon(Icons.Default.FileOpen, contentDescription = null) },
                 onClick = {
@@ -71,7 +66,7 @@ internal fun SteamHostsActionsMenu(
                     onImport()
                 }
             )
-            DropdownMenuItem(
+            TopActionsMenuItem(
                 text = { Text(stringResource(R.string.steam_network_optimization_export_file)) },
                 leadingIcon = { Icon(Icons.Default.FileDownload, contentDescription = null) },
                 enabled = hasDraftContent,
@@ -80,11 +75,8 @@ internal fun SteamHostsActionsMenu(
                     onExport()
                 }
             )
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            )
-            DropdownMenuItem(
+            TopActionsMenuDivider()
+            TopActionsMenuItem(
                 text = { Text(stringResource(R.string.steam_network_optimization_copy)) },
                 leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
                 enabled = hasDraftContent,
@@ -93,7 +85,7 @@ internal fun SteamHostsActionsMenu(
                     onCopy()
                 }
             )
-            DropdownMenuItem(
+            TopActionsMenuItem(
                 text = { Text(stringResource(R.string.steam_network_optimization_paste)) },
                 leadingIcon = { Icon(Icons.Default.ContentPaste, contentDescription = null) },
                 onClick = {
@@ -101,11 +93,8 @@ internal fun SteamHostsActionsMenu(
                     onPaste()
                 }
             )
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 12.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-            )
-            DropdownMenuItem(
+            TopActionsMenuDivider()
+            TopActionsMenuItem(
                 text = {
                     Text(
                         text = stringResource(R.string.steam_network_optimization_clear_draft),

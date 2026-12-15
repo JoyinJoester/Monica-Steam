@@ -19,9 +19,13 @@ class SteamSettingsScrollStateGuardTest {
         ).readText()
 
         assertTrue(steamSettings.contains("val settingsScrollState = rememberScrollState()"))
-        assertTrue(steamSettings.contains("val navigationScrollState = rememberScrollState()"))
+        assertTrue(settingsScreen.contains(".verticalScroll(if (searchOpen) searchScrollState else scrollState)"))
         assertFalse(steamSettings.contains("val connectivityScrollState = rememberScrollState()"))
-        assertTrue(steamSettings.contains("val appSupportScrollState = rememberScrollState()"))
+        assertFalse(steamSettings.contains("appSupportScrollState"))
+        listOf("dataManagement", "appearance", "steamFeatures", "navigation").forEach { page ->
+            assertTrue(steamSettings.contains("val ${page}ScrollState = rememberScrollState()"))
+            assertTrue(steamSettings.contains("scrollState = ${page}ScrollState"))
+        }
         assertTrue(steamSettings.contains("scrollState = settingsScrollState"))
         assertTrue(sharedHost.contains("scrollState: ScrollState"))
         assertTrue(sharedHost.contains("scrollState = scrollState"))

@@ -1,6 +1,6 @@
 package takagi.ru.monica.steam.friends.chat.ui
 
-import androidx.compose.animation.animateContentSize
+import takagi.ru.monica.ui.components.animateMonicaContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
@@ -220,7 +220,7 @@ private fun MessageReactionStrip(
     FlowRow(
         modifier = modifier
             .widthIn(max = 324.dp)
-            .animateContentSize(),
+            .animateMonicaContentSize(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {

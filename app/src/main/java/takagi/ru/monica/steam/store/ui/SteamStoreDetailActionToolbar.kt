@@ -1,6 +1,6 @@
 package takagi.ru.monica.steam.store.ui
 
-import androidx.compose.animation.animateContentSize
+import takagi.ru.monica.ui.components.animateMonicaContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Spring
@@ -27,16 +27,16 @@ import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -246,7 +246,6 @@ internal fun SteamDraggableDetailToolbar(
                 toolbarShape = toolbarShape,
                 bridgeGap = bridgeGap,
                 edge = tetherEdge,
-                reduceAnimations = reduceAnimations,
                 onBodySize = { toolbarSize = it },
                 onExpand = { expanded = true; interactionGeneration++ },
                 onInteraction = { interactionGeneration++ },
@@ -262,7 +261,6 @@ private fun SteamStoreDetailToolbarBody(
     toolbarShape: Shape,
     bridgeGap: Int,
     edge: SteamStoreDetailToolbarEdge?,
-    reduceAnimations: Boolean,
     onBodySize: (IntSize) -> Unit,
     onExpand: () -> Unit,
     onInteraction: () -> Unit,
@@ -276,7 +274,7 @@ private fun SteamStoreDetailToolbarBody(
         .absolutePadding(left = if (edge == SteamStoreDetailToolbarEdge.LEFT) gapDp else 0.dp,
             right = if (edge == SteamStoreDetailToolbarEdge.RIGHT) gapDp else 0.dp)) {
         Box(Modifier.onSizeChanged(onBodySize)
-            .then(if (reduceAnimations) Modifier else Modifier.animateContentSize(spring(.8f, 500f)))) {
+            .animateMonicaContentSize()) {
         if (!expanded) {
             Box(Modifier.size(STEAM_STORE_DETAIL_TOOLBAR_COLLAPSED_SIZE_DP.dp)
                 .clickable(role = Role.Button,

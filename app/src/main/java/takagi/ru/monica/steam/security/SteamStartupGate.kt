@@ -2,16 +2,10 @@ package takagi.ru.monica.steam.security
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -78,27 +72,20 @@ fun SteamStartupGate(
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when (preparation) {
-            SteamStartupPreparation.PASSWORD_REQUIRED -> BoxWithConstraints(
-                modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding()
-            ) {
-                PasswordVerificationContent(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .heightIn(min = maxHeight),
-                    isFirstTime = true,
-                    disablePasswordVerification = false,
-                    biometricEnabled = false,
-                    setupDescription = stringResource(R.string.steam_master_password_setup_description),
-                    onVerifyPassword = { false },
-                    onSetPassword = passwordViewModel::setMasterPassword,
-                    onSuccess = {
-                        // Re-read secure storage; do not trust the UI success callback alone.
-                        preparation = SteamStartupPreparation.CHECKING
-                        attempt += 1
-                    }
-                )
-            }
+            SteamStartupPreparation.PASSWORD_REQUIRED -> PasswordVerificationContent(
+                modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+                isFirstTime = true,
+                disablePasswordVerification = false,
+                biometricEnabled = false,
+                setupDescription = stringResource(R.string.steam_master_password_setup_description),
+                onVerifyPassword = { false },
+                onSetPassword = passwordViewModel::setMasterPassword,
+                onSuccess = {
+                    // Re-read secure storage; do not trust the UI success callback alone.
+                    preparation = SteamStartupPreparation.CHECKING
+                    attempt += 1
+                }
+            )
             SteamStartupPreparation.UNAVAILABLE -> Column(
                 modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(32.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),

@@ -1,5 +1,9 @@
 package takagi.ru.monica.ui.screens
 
+import takagi.ru.monica.ui.components.MonicaExpandableContent
+import takagi.ru.monica.ui.components.MonicaExpansionChevron
+import takagi.ru.monica.ui.haptic.MonicaSwitch as Switch
+import takagi.ru.monica.ui.components.OutlinedTextField
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassModalBottomSheet as ModalBottomSheet
 
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
@@ -44,8 +48,6 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Folder
@@ -155,7 +157,7 @@ fun MdbxManagerScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteDialog by remember { mutableStateOf<LocalMdbxDatabase?>(null) }
     var showHealthRepairDeleteVerification by rememberSaveable { mutableStateOf(false) }
-    var healthRepairMasterPassword by rememberSaveable { mutableStateOf("") }
+    var healthRepairMasterPassword by remember { mutableStateOf("") }
     var healthRepairPasswordError by rememberSaveable { mutableStateOf(false) }
     val healthRepairBiometricHelper = remember(context) { BiometricHelper(context) }
     var page by rememberSaveable(
@@ -887,6 +889,7 @@ private fun MdbxMigrationDialog(
                         }
                         OutlinedTextField(
                             value = targetName,
+                            saveTextState = false,
                             onValueChange = { targetName = it },
                             label = { Text("新数据库名称") },
                             singleLine = true,
@@ -894,6 +897,7 @@ private fun MdbxMigrationDialog(
                         )
                         OutlinedTextField(
                             value = password,
+                            saveTextState = false,
                             onValueChange = { password = it },
                             label = { Text("新数据库密码") },
                             singleLine = true,
@@ -911,6 +915,7 @@ private fun MdbxMigrationDialog(
                         )
                         OutlinedTextField(
                             value = confirmPassword,
+                            saveTextState = false,
                             onValueChange = { confirmPassword = it },
                             label = { Text("确认密码") },
                             singleLine = true,
@@ -2370,7 +2375,7 @@ private fun MdbxAdvancedToolsPage(
 ) {
     val context = LocalContext.current
     var baseCommitId by rememberSaveable(state?.databaseId ?: -1L) { mutableStateOf("") }
-    var importJson by rememberSaveable(state?.databaseId ?: -1L) { mutableStateOf("") }
+    var importJson by remember(state?.databaseId ?: -1L) { mutableStateOf("") }
     var benchmarkCountText by rememberSaveable(state?.databaseId ?: -1L) { mutableStateOf("10") }
     val benchmarkCount = benchmarkCountText.toIntOrNull()?.coerceIn(1, 500) ?: 10
     val diagnostics = state?.diagnostics
@@ -2400,6 +2405,7 @@ private fun MdbxAdvancedToolsPage(
             AdvancedToolSection(title = "Oplog / Sync bundle") {
                 OutlinedTextField(
                     value = baseCommitId,
+                    saveTextState = false,
                     onValueChange = { baseCommitId = it },
                     label = { Text("Base commit ID，可留空") },
                     singleLine = true,
@@ -2439,6 +2445,7 @@ private fun MdbxAdvancedToolsPage(
                 }
                 OutlinedTextField(
                     value = importJson,
+                    saveTextState = false,
                     onValueChange = { importJson = it },
                     label = { Text("粘贴 bundle JSON 导入") },
                     minLines = 3,
@@ -2496,6 +2503,7 @@ private fun MdbxAdvancedToolsPage(
             AdvancedToolSection(title = "性能 benchmark") {
                 OutlinedTextField(
                     value = benchmarkCountText,
+                    saveTextState = false,
                     onValueChange = { value -> benchmarkCountText = value.filter { it.isDigit() }.take(3) },
                     label = { Text("Commit 数量") },
                     singleLine = true,
@@ -3536,7 +3544,7 @@ private fun MdbxAdvancedToolsDialog(
 ) {
     val context = LocalContext.current
     var baseCommitId by rememberSaveable(state.databaseId) { mutableStateOf("") }
-    var importJson by rememberSaveable(state.databaseId) { mutableStateOf("") }
+    var importJson by remember(state.databaseId) { mutableStateOf("") }
     var benchmarkCountText by rememberSaveable(state.databaseId) { mutableStateOf("10") }
     val benchmarkCount = benchmarkCountText.toIntOrNull()?.coerceIn(1, 500) ?: 10
     val diagnostics = state.diagnostics
@@ -3566,6 +3574,7 @@ private fun MdbxAdvancedToolsDialog(
                 AdvancedToolSection(title = "Oplog / Sync bundle") {
                     OutlinedTextField(
                         value = baseCommitId,
+                        saveTextState = false,
                         onValueChange = { baseCommitId = it },
                         label = { Text("Base commit ID，可留空") },
                         singleLine = true,
@@ -3608,6 +3617,7 @@ private fun MdbxAdvancedToolsDialog(
                     }
                     OutlinedTextField(
                         value = importJson,
+                        saveTextState = false,
                         onValueChange = { importJson = it },
                         label = { Text("粘贴 bundle JSON 导入") },
                         minLines = 3,
@@ -3679,6 +3689,7 @@ private fun MdbxAdvancedToolsDialog(
                 AdvancedToolSection(title = "性能 benchmark") {
                     OutlinedTextField(
                         value = benchmarkCountText,
+                        saveTextState = false,
                         onValueChange = { value ->
                             benchmarkCountText = value.filter { it.isDigit() }.take(3)
                         },
@@ -3790,6 +3801,7 @@ private fun SnapshotCreationCard(
             }
             OutlinedTextField(
                 value = snapshotName,
+                saveTextState = false,
                 onValueChange = onSnapshotNameChange,
                 enabled = enabled,
                 singleLine = true,
@@ -4162,8 +4174,8 @@ private fun StructureTreeRow(
     ) {
         StructureIndentLines(depth)
         if (hasChildren) {
-            Icon(
-                if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+            MonicaExpansionChevron(
+                isExpanded,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -4632,8 +4644,8 @@ private fun CommitChangeGroupHeader(
                 color = tone.contentColor,
                 modifier = Modifier.weight(1f)
             )
-            Icon(
-                imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+            MonicaExpansionChevron(
+                expanded,
                 contentDescription = if (expanded) "收起" else "展开",
                 tint = tone.contentColor
             )
@@ -4672,12 +4684,12 @@ private fun CommitTechnicalInfoCard(
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f)
                 )
-                Icon(
-                    if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                MonicaExpansionChevron(
+                    expanded,
                     contentDescription = if (expanded) "收起技术信息" else "展开技术信息"
                 )
             }
-            if (expanded) {
+            MonicaExpandableContent(expanded) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(
                     modifier = Modifier.padding(14.dp),

@@ -369,7 +369,9 @@ class SteamBoundaryGuardTest {
         ).readText()
 
         assertTrue(sharedSettingsSource.contains("contentBottomPadding: Dp = 0.dp"))
-        assertTrue(sharedSettingsSource.contains("paddingValues.calculateBottomPadding() + contentBottomPadding"))
+        assertTrue(sharedSettingsSource.contains("paddingValues.calculateBottomPadding() + if (isHomeMode)"))
+        assertTrue(sharedSettingsSource.contains("maxOf(contentBottomPadding, WindowInsets.ime.asPaddingValues().calculateBottomPadding()) + 80.dp"))
+        assertTrue(sharedSettingsSource.contains("else contentBottomPadding"))
         assertTrue(sharedSettingsSource.contains("modifier: Modifier = Modifier"))
         assertTrue(
             Regex("Scaffold\\(\\s+modifier = modifier,")

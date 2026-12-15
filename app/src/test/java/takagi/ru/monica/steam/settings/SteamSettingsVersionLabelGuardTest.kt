@@ -21,7 +21,10 @@ class SteamSettingsVersionLabelGuardTest {
         ).map(::projectFile)
 
         assertTrue(gradle.contains("def appVersionCode = 18"))
-        assertTrue(gradle.contains('"' + "1.0.309" + '"'))
+        assertTrue(gradle.contains("versionName baseVersionName"))
+        assertFalse(Regex("""V?\d+\.\d+\.\d+""").containsMatchIn(
+            screen.substringAfter("val settingsVersionNumber =").substringBefore(")")
+        ))
         assertTrue(screen.contains("val settingsVersionNumber = context.getString("))
         assertTrue(
             screen.contains(

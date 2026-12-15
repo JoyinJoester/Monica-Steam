@@ -1,5 +1,9 @@
 package takagi.ru.monica.steam.token.ui
 
+import takagi.ru.monica.ui.components.ExpressiveLazyListScrollbar
+import takagi.ru.monica.ui.password.TopActionsMenuDivider
+import takagi.ru.monica.ui.password.TopActionsMenuItem
+import takagi.ru.monica.ui.components.OutlinedTextField
 import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLinearProgress
 import takagi.ru.monica.steam.foundation.ui.SteamExpressiveLoadingIndicator
 import takagi.ru.monica.steam.foundation.ui.SteamExpressiveShapeBadge
@@ -93,15 +97,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -110,16 +111,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -1777,6 +1778,7 @@ fun SteamScreen(
                     if (request.action == SteamGiftAction.DECLINE) {
                         OutlinedTextField(
                             value = giftDeclineNote,
+                            saveTextState = false,
                             onValueChange = { giftDeclineNote = it.take(200) },
                             label = { Text(stringResource(R.string.steam_gift_decline_note)) },
                             modifier = Modifier.fillMaxWidth(),
@@ -2561,7 +2563,7 @@ private fun SteamTopActionsMenu(
         onDismissRequest = onDismissRequest
     ) {
         visibleSections.forEach { section ->
-            DropdownMenuItem(
+            TopActionsMenuItem(
                 text = {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -2600,19 +2602,16 @@ private fun SteamTopActionsMenu(
             )
         }
 
-        HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 12.dp),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        )
+        TopActionsMenuDivider()
 
         if (onOpenMe != null) {
-            DropdownMenuItem(
+            TopActionsMenuItem(
                 text = { Text(stringResource(R.string.steam_me_title)) },
                 leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
                 onClick = onOpenMe
             )
         } else {
-            DropdownMenuItem(
+            TopActionsMenuItem(
                 text = { Text(stringResource(R.string.steam_community_title)) },
                 leadingIcon = { Icon(Icons.Default.Groups, contentDescription = null) },
                 onClick = onOpenCommunity
@@ -2620,27 +2619,27 @@ private fun SteamTopActionsMenu(
         }
 
         if (selectedSection.supportsRefresh) {
-            DropdownMenuItem(
+            TopActionsMenuItem(
                 text = { Text(stringResource(R.string.refresh)) },
                 leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) },
                 onClick = onRefreshCurrent
             )
         }
 
-        DropdownMenuItem(
+        TopActionsMenuItem(
             text = { Text(stringResource(R.string.steam_add_account_button)) },
             leadingIcon = { Icon(Icons.Default.Add, contentDescription = null) },
             onClick = onAddAccount
         )
 
-        DropdownMenuItem(
+        TopActionsMenuItem(
             text = { Text(stringResource(R.string.steam_page_settings_title)) },
             leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null) },
             onClick = onOpenPageSettings
         )
 
         if (onOpenMe == null) {
-            DropdownMenuItem(
+            TopActionsMenuItem(
                 text = { Text(stringResource(R.string.steam_backup_title)) },
                 leadingIcon = { Icon(Icons.Default.Backup, contentDescription = null) },
                 onClick = onOpenBackup
@@ -2648,7 +2647,7 @@ private fun SteamTopActionsMenu(
         }
 
         if (showStandaloneSettingsEntry) {
-            DropdownMenuItem(
+            TopActionsMenuItem(
                 text = { Text(stringResource(R.string.settings_title)) },
                 leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
                 onClick = onOpenStandaloneSettings
@@ -3179,6 +3178,12 @@ private fun SteamCodeContent(
                         }
                     }
                     }
+                    ExpressiveLazyListScrollbar(
+                        listState = lazyListState,
+                        interactionEnabled = !reorderableLazyListState.isAnyItemDragging,
+                        modifier = Modifier.align(Alignment.CenterEnd)
+                            .padding(bottom = dockContentClearance + if (selectionMode) 80.dp else 0.dp)
+                    )
                 }
             }
         }
@@ -3634,6 +3639,7 @@ private fun SteamRemarkEditDialog(
             Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = remark,
+                    saveTextState = false,
                     onValueChange = { remark = it },
                     label = { Text(stringResource(R.string.steam_remark_optional_label)) },
                     modifier = Modifier.fillMaxWidth(),
@@ -3641,12 +3647,14 @@ private fun SteamRemarkEditDialog(
                 )
                 if (canOrganize) {
                     OutlinedTextField(
-                        value = group, onValueChange = { group = it }, singleLine = true,
+                        value = group,
+                        saveTextState = false, onValueChange = { group = it }, singleLine = true,
                         label = { Text(stringResource(R.string.steam_organize_group)) },
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
-                        value = tags, onValueChange = { tags = it }, isError = invalidTags,
+                        value = tags,
+                        saveTextState = false, onValueChange = { tags = it }, isError = invalidTags,
                         supportingText = if (invalidTags) {
                             { Text(stringResource(R.string.steam_tag_limits, SteamAccountTags.MAX_TAGS, SteamAccountTags.MAX_TAG_LENGTH)) }
                         } else null,
@@ -3654,7 +3662,8 @@ private fun SteamRemarkEditDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
-                        value = note, onValueChange = { note = it }, maxLines = 4,
+                        value = note,
+                        saveTextState = false, onValueChange = { note = it }, maxLines = 4,
                         label = { Text(stringResource(R.string.steam_organize_note)) },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -4197,12 +4206,14 @@ private fun SteamAuthorizedDevicesSection(
                     Text(stringResource(R.string.steam_authorized_device_revoke_password_warning))
                     OutlinedTextField(
                         value = revokeUserName,
+                        saveTextState = false,
                         onValueChange = { revokeUserName = it },
                         label = { Text(stringResource(R.string.steam_login_account_label)) },
                         singleLine = true
                     )
                     OutlinedTextField(
                         value = revokePassword,
+                        saveTextState = false,
                         onValueChange = { revokePassword = it },
                         label = { Text(stringResource(R.string.steam_login_password_label)) },
                         singleLine = true,
@@ -5037,6 +5048,7 @@ private fun SteamLoginApprovalSection(
             ) {
                 OutlinedTextField(
                     value = qrText,
+                    saveTextState = false,
                     onValueChange = { qrText = it },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.steam_qr_link_label)) },
@@ -5235,6 +5247,7 @@ private fun SteamKeyOnlyImportDialog(
                 )
                 OutlinedTextField(
                     value = displayName,
+                    saveTextState = false,
                     onValueChange = { displayName = it },
                     label = { Text(stringResource(R.string.steam_remark_optional_label)) },
                     modifier = Modifier.fillMaxWidth(),
@@ -5242,6 +5255,7 @@ private fun SteamKeyOnlyImportDialog(
                 )
                 OutlinedTextField(
                     value = accountName,
+                    saveTextState = false,
                     onValueChange = { accountName = it },
                     label = { Text(stringResource(R.string.steam_login_account_label)) },
                     modifier = Modifier.fillMaxWidth(),
@@ -5249,6 +5263,7 @@ private fun SteamKeyOnlyImportDialog(
                 )
                 OutlinedTextField(
                     value = sharedSecret,
+                    saveTextState = false,
                     onValueChange = { sharedSecret = it },
                     label = { Text(stringResource(R.string.steam_key_only_secret_label)) },
                     modifier = Modifier.fillMaxWidth(),
@@ -5322,6 +5337,7 @@ private fun SteamMaFileImportDialog(
                 )
                 OutlinedTextField(
                     value = maFilePassword,
+                    saveTextState = false,
                     onValueChange = { maFilePassword = it },
                     label = { Text(stringResource(R.string.steam_mafile_password_label)) },
                     visualTransformation = PasswordVisualTransformation(),
@@ -5330,6 +5346,7 @@ private fun SteamMaFileImportDialog(
                 )
                 OutlinedTextField(
                     value = maFileDisplayName,
+                    saveTextState = false,
                     onValueChange = { maFileDisplayName = it },
                     label = { Text(stringResource(R.string.steam_remark_optional_label)) },
                     modifier = Modifier.fillMaxWidth(),
@@ -5403,6 +5420,7 @@ private fun SteamMaFileSteamIdCompletionDialog(
                 }
                 OutlinedTextField(
                     value = steamIdInput,
+                    saveTextState = false,
                     onValueChange = { steamIdInput = it.filterNot(Char::isWhitespace) },
                     label = { Text(stringResource(R.string.steam_mafile_steamid_label)) },
                     supportingText = {
@@ -5615,6 +5633,7 @@ private fun SteamQrLoginImportDialog(
                     if (requiresCode) {
                         OutlinedTextField(
                             value = challengeCode,
+                            saveTextState = false,
                             onValueChange = { challengeCode = it },
                             label = {
                                 Text(
@@ -5822,6 +5841,7 @@ private fun SteamAuthenticatorCodePickerBottomSheet(
             )
             OutlinedTextField(
                 value = authenticatorQuery,
+                saveTextState = false,
                 onValueChange = { authenticatorQuery = it },
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text(stringResource(R.string.search_authenticator)) },
@@ -6218,6 +6238,7 @@ internal fun SteamLoginImportDialog(
                     }
                     OutlinedTextField(
                         value = loginName,
+                        saveTextState = false,
                         onValueChange = { loginName = it },
                         label = { Text(stringResource(R.string.steam_login_account_label)) },
                         modifier = Modifier.fillMaxWidth(),
@@ -6225,6 +6246,7 @@ internal fun SteamLoginImportDialog(
                     )
                     OutlinedTextField(
                         value = loginPassword,
+                        saveTextState = false,
                         onValueChange = { loginPassword = it },
                         label = { Text(stringResource(R.string.steam_login_password_label)) },
                         visualTransformation = PasswordVisualTransformation(),
@@ -6234,6 +6256,7 @@ internal fun SteamLoginImportDialog(
                     if (showRemarkField) {
                         OutlinedTextField(
                             value = loginDisplayName,
+                            saveTextState = false,
                             onValueChange = { loginDisplayName = it },
                             label = { Text(stringResource(R.string.steam_remark_optional_label)) },
                             modifier = Modifier.fillMaxWidth(),
@@ -6273,6 +6296,7 @@ internal fun SteamLoginImportDialog(
                     if (requiresCode) {
                         OutlinedTextField(
                             value = challengeCode,
+                            saveTextState = false,
                             onValueChange = { challengeCode = it },
                             label = {
                                 Text(

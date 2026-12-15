@@ -1,5 +1,6 @@
 package takagi.ru.monica.steam.store.ui
 
+import takagi.ru.monica.ui.password.TopActionsMenuItem
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -78,13 +79,13 @@ internal fun SteamGameStatsHero(name: String, account: String, avatar: String, a
                         }
                     }
                     MonicaTopActionsDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text(stringResource(R.string.steam_switch_account)) },
+                        TopActionsMenuItem(text = { Text(stringResource(R.string.steam_switch_account)) },
                             onClick = { menu = false; onChoose() })
-                        DropdownMenuItem(text = { Text(stringResource(R.string.refresh)) }, enabled = !refreshing,
+                        TopActionsMenuItem(text = { Text(stringResource(R.string.refresh)) }, enabled = !refreshing,
                             onClick = { menu = false; onRefresh() })
-                        onGameData?.let { DropdownMenuItem(text = { Text(stringResource(R.string.steam_game_stats_game_data)) },
+                        onGameData?.let { TopActionsMenuItem(text = { Text(stringResource(R.string.steam_game_stats_game_data)) },
                             onClick = { menu = false; it() }) }
-                        onScreenshots?.let { DropdownMenuItem(text = { Text(stringResource(R.string.steam_game_stats_screenshots)) },
+                        onScreenshots?.let { TopActionsMenuItem(text = { Text(stringResource(R.string.steam_game_stats_screenshots)) },
                             onClick = { menu = false; it() }) }
                     }
                 }

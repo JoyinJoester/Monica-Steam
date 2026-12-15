@@ -31,7 +31,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
@@ -106,12 +109,18 @@ import takagi.ru.monica.ui.screens.MdbxWebDavCreateScreen
 import takagi.ru.monica.ui.screens.MdbxWebDavOpenScreen
 import takagi.ru.monica.steam.navigation.steamPageTransition
 import takagi.ru.monica.steam.navigation.SteamTabPageHost
+import takagi.ru.monica.ui.LocalHapticFeedbackEnabled
+import takagi.ru.monica.ui.LocalHapticFeedbackStrength
 import takagi.ru.monica.ui.LocalReduceAnimations
 import takagi.ru.monica.ui.theme.MonicaTheme
 import takagi.ru.monica.viewmodel.MdbxViewModel
 import takagi.ru.monica.viewmodel.PasswordViewModel
 import takagi.ru.monica.viewmodel.SettingsViewModel
 import takagi.ru.monica.utils.AutoBackupManager
+
+private object DisabledHapticFeedback : HapticFeedback {
+    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+}
 
 private enum class MonicaSteamPage {
     STEAM,
@@ -451,6 +460,13 @@ class MonicaSteamActivity : BaseMonicaActivity() {
                 )
 
                 CompositionLocalProvider(
+                    LocalHapticFeedbackEnabled provides settings.hapticFeedbackEnabled,
+                    LocalHapticFeedbackStrength provides settings.hapticFeedbackStrength,
+                    LocalHapticFeedback provides if (settings.hapticFeedbackEnabled) {
+                        LocalHapticFeedback.current
+                    } else {
+                        DisabledHapticFeedback
+                    },
                     LocalReduceAnimations provides settings.reduceAnimations,
                     takagi.ru.monica.ui.components.LocalExpansionAnimationsEnabled provides !settings.reduceAnimations,
                     LocalSteamDesignStyle provides dockStyle,

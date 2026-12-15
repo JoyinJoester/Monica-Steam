@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import takagi.ru.monica.R
+import takagi.ru.monica.ui.components.OutlinedTextField
 import takagi.ru.monica.steam.data.SteamAccount
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
@@ -117,7 +118,7 @@ internal fun SteamStoreHomePage(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Column(Modifier.steamWindowTopPadding()) {
-                TextField(
+                OutlinedTextField(
                     value = state.query, onValueChange = actions.query,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).testTag("store_home_search")
                         .then(if (steamGlassAvailable()) Modifier.steamGlassSurface(RoundedCornerShape(28.dp)) else Modifier),
@@ -142,6 +143,7 @@ internal fun SteamStoreHomePage(
                         }
                     },
                     singleLine = true, shape = RoundedCornerShape(28.dp),
+                    saveTextState = false,
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = if (steamGlassAvailable()) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
                         unfocusedContainerColor = if (steamGlassAvailable()) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,

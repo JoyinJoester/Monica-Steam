@@ -1,12 +1,7 @@
 package takagi.ru.monica.steam.friends.chat.ui
 
+import takagi.ru.monica.ui.components.MonicaExpandableContent
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,11 +16,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -98,11 +93,11 @@ internal fun SteamChatComposer(
     }
 
     Column(modifier.fillMaxWidth()) {
-            AnimatedVisibility(richMediaState.attachmentPreparing) {
+            MonicaExpandableContent(richMediaState.attachmentPreparing) {
                 SteamExpressiveLinearProgress(Modifier.fillMaxWidth())
             }
-            AnimatedVisibility(
-                visible = richMediaState.attachmentFailure != null &&
+            MonicaExpandableContent(
+                expanded = richMediaState.attachmentFailure != null &&
                     richMediaState.pendingAttachment == null
             ) {
                 Surface(
@@ -130,7 +125,7 @@ internal fun SteamChatComposer(
                     }
                 }
             }
-            AnimatedVisibility(visible = pendingGameShare != null) {
+            MonicaExpandableContent(pendingGameShare != null) {
                 pendingGameShare?.let { share ->
                     SteamChatGameShareDraftPreview(
                         share = share,
@@ -163,17 +158,7 @@ internal fun SteamChatComposer(
                 onFocus = { showRichPicker = false; showAttachmentPicker = false },
                 sourceView = sourceView
             )
-            AnimatedVisibility(
-                visible = showAttachmentPicker,
-                enter = fadeIn(tween(durationMillis = 180)) + expandVertically(
-                    animationSpec = tween(durationMillis = 220),
-                    expandFrom = Alignment.Top
-                ),
-                exit = fadeOut(tween(durationMillis = 120)) + shrinkVertically(
-                    animationSpec = tween(durationMillis = 160),
-                    shrinkTowards = Alignment.Top
-                )
-            ) {
+            MonicaExpandableContent(showAttachmentPicker) {
                     SteamChatAttachmentPickerPanel(
                         sourceView = sourceView,
                         onSelected = { uri ->
@@ -190,17 +175,7 @@ internal fun SteamChatComposer(
                         }
                     )
             }
-            AnimatedVisibility(
-                visible = showRichPicker,
-                enter = fadeIn(tween(durationMillis = 180)) + expandVertically(
-                    animationSpec = tween(durationMillis = 220),
-                    expandFrom = Alignment.Top
-                ),
-                exit = fadeOut(tween(durationMillis = 120)) + shrinkVertically(
-                    animationSpec = tween(durationMillis = 160),
-                    shrinkTowards = Alignment.Top
-                )
-            ) {
+            MonicaExpandableContent(showRichPicker) {
                 SteamChatRichMediaPickerPanel(
                     state = richMediaState,
                     sourceView = sourceView,

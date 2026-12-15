@@ -8,6 +8,8 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.SpaceBar
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.Vibration
+import takagi.ru.monica.ui.components.HapticStrengthControl
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material.icons.filled.Widgets
@@ -207,6 +209,19 @@ internal fun MonicaSteamSharedSettingsHost(
                         subtitle = context.getString(R.string.reduce_animations_description),
                         checked = settings.reduceAnimations,
                         onCheckedChange = settingsViewModel::updateReduceAnimations
+                    )
+                    SettingsItemWithSwitch(
+                        icon = Icons.Default.Vibration,
+                        title = context.getString(R.string.haptic_feedback),
+                        subtitle = context.getString(R.string.haptic_feedback_description),
+                        checked = settings.hapticFeedbackEnabled,
+                        onCheckedChange = settingsViewModel::updateHapticFeedbackEnabled,
+                        feedbackOnEnable = true
+                    )
+                    HapticStrengthControl(
+                        enabled = settings.hapticFeedbackEnabled,
+                        strength = settings.hapticFeedbackStrength,
+                        onStrengthChange = settingsViewModel::updateHapticFeedbackStrength
                     )
                 }
                 SteamSettingsAdditionalGroup.STEAM_EXPERIENCE -> SettingsSection(

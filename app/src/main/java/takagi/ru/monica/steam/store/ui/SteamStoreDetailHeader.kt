@@ -1,5 +1,6 @@
 package takagi.ru.monica.steam.store.ui
 
+import takagi.ru.monica.ui.password.TopActionsMenuItem
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassDropdownMenu as DropdownMenu
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -54,7 +55,7 @@ internal fun SteamStoreDetailTopBar(name: String, onBack: () -> Unit, onShare: (
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     listOf(R.string.store_detail_purchase to onPurchase, R.string.store_detail_reviews to onReviews,
                         R.string.store_detail_official to onOfficial).forEach { (label, action) ->
-                        DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = { menu = false; action() })
+                        TopActionsMenuItem(text = { Text(stringResource(label)) }, onClick = { menu = false; action() })
                     }
                 }
             }

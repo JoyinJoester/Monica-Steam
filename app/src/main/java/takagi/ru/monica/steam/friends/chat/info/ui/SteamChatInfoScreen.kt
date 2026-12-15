@@ -1,5 +1,6 @@
 package takagi.ru.monica.steam.friends.chat.info.ui
 
+import takagi.ru.monica.ui.components.OutlinedTextField
 import takagi.ru.monica.ui.haptic.hapticSwitchToggleable
 import takagi.ru.monica.ui.haptic.MonicaSwitch as Switch
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
@@ -39,10 +40,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.stringResource
 import takagi.ru.monica.R
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable

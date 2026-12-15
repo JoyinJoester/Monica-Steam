@@ -46,7 +46,7 @@ fun MonicaExpandableContent(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val animate = LocalExpansionAnimationsEnabled.current
+    val animate = localExpressiveMotionEnabled()
     // A new state starts at the requested endpoint when the preference changes mid-transition.
     // Updating only enter/exit specs would leave AnimatedVisibility's active transition running.
     val visibility = remember(animate) { MutableTransitionState(expanded) }
@@ -70,7 +70,7 @@ fun MonicaExpandableContent(
  * instead when the body is inserted/removed; combining both would animate the same size twice.
  */
 @Composable
-fun Modifier.animateMonicaContentSize(): Modifier = if (LocalExpansionAnimationsEnabled.current && !LocalInterfaceScaleMoving.current) {
+fun Modifier.animateMonicaContentSize(): Modifier = if (localExpressiveMotionEnabled()) {
     animateContentSize(
         animationSpec = AnimationUtils.expansionSizeSpec,
         alignment = Alignment.TopStart
@@ -88,7 +88,7 @@ fun MonicaExpansionChevron(
     tint: Color = LocalContentColor.current
 ) {
     val targetRotation = if (expanded) 180f else 0f
-    val rotation by if (LocalExpansionAnimationsEnabled.current) {
+    val rotation by if (localExpressiveMotionEnabled()) {
         animateFloatAsState(
             targetValue = targetRotation,
             animationSpec = AnimationUtils.expansionRotationSpec,

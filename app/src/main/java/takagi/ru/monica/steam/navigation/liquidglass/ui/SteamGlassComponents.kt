@@ -1,5 +1,8 @@
 package takagi.ru.monica.steam.navigation.liquidglass.ui
 
+import androidx.compose.foundation.LocalOverscrollFactory
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
@@ -39,26 +42,36 @@ internal fun SteamGlassModalBottomSheet(
 ) {
     val source = LocalSteamPopupBackdrop.current
     val active = source != null && steamGlassSupported()
-    ModalBottomSheet(onDismissRequest,
-        modifier,
-        sheetState, sheetMaxWidth, sheetGesturesEnabled, shape,
-        if (active) Color.Transparent else containerColor, contentColor,
-        if (active) 0.dp else tonalElevation, scrimColor, if (active) null else dragHandle,
-        { if (active) WindowInsets(0) else contentWindowInsets() }, properties) {
-        if (active) {
-            // Material3 offsets the sheet inside its modifier chain. A clipped backdrop
-            // on the public modifier would clip the translated sheet at its old position.
-            // The floating panel lives inside Material's translated sheet, so its
-            // rounded lower edge and inset move with drag / IME / dismiss as one unit.
-            Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(bottom = 10.dp)) {
-                Column(Modifier.fillMaxWidth().steamGlassSurface(RoundedCornerShape(32.dp), containerColor,
-                    SteamGlassRole.PANEL, source).windowInsetsPadding(contentWindowInsets())) {
-                    if (dragHandle != null) GlassSheetHandle(sheetState, sheetGesturesEnabled,
-                        onDismissRequest, dragHandle)
-                    content()
+    // Keep the handle ripple round while preserving the caller's indication inside the panel.
+    val contentIndication = LocalIndication.current
+    val sheetContent: @Composable ColumnScope.() -> Unit = {
+        CompositionLocalProvider(
+            LocalOverscrollFactory provides null,
+            LocalIndication provides contentIndication,
+        ) { content() }
+    }
+    CompositionLocalProvider(LocalIndication provides ripple(bounded = false, radius = 24.dp)) {
+        ModalBottomSheet(onDismissRequest,
+            modifier,
+            sheetState, sheetMaxWidth, sheetGesturesEnabled, shape,
+            if (active) Color.Transparent else containerColor, contentColor,
+            if (active) 0.dp else tonalElevation, scrimColor, if (active) null else dragHandle,
+            { if (active) WindowInsets(0) else contentWindowInsets() }, properties) {
+            if (active) {
+                // Material3 offsets the sheet inside its modifier chain. A clipped backdrop
+                // on the public modifier would clip the translated sheet at its old position.
+                // The floating panel lives inside Material's translated sheet, so its
+                // rounded lower edge and inset move with drag / IME / dismiss as one unit.
+                Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(bottom = 10.dp)) {
+                    Column(Modifier.fillMaxWidth().steamGlassSurface(RoundedCornerShape(32.dp), containerColor,
+                        SteamGlassRole.PANEL, source).windowInsetsPadding(contentWindowInsets())) {
+                        if (dragHandle != null) GlassSheetHandle(sheetState, sheetGesturesEnabled,
+                            onDismissRequest, dragHandle)
+                        sheetContent()
+                    }
                 }
-            }
-        } else content()
+            } else sheetContent()
+        }
     }
 }
 

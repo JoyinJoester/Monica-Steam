@@ -43,7 +43,7 @@ class SteamNetworkOptimizationPullCardTest {
     }
 
     @Test
-    fun settingsPlacesPullCardBeforeSearchAndOpensIndependentScreen() {
+    fun settingsDisablesPullDuringFloatingSearchAndOpensIndependentScreen() {
         val settings = projectFile(
             "app/src/main/java/takagi/ru/monica/ui/screens/SettingsScreen.kt"
         ).readText()
@@ -54,13 +54,14 @@ class SteamNetworkOptimizationPullCardTest {
             "app/src/main/java/takagi/ru/monica/ui/screens/MonicaSteamSettingsScreen.kt"
         ).readText()
         val headerIndex = settings.indexOf("homeHeaderContent?.invoke(")
-        val searchIndex = settings.indexOf("SettingsSearchField(")
+        val searchIndex = settings.indexOf("SettingsFloatingSearchDock(")
 
         assertTrue(headerIndex >= 0)
-        assertTrue(searchIndex > headerIndex)
+        assertTrue(searchIndex >= 0)
+        assertTrue(settings.contains("floatingActionButton = {"))
+        assertTrue(settings.contains("!searchOpen && settingsSearchQuery.isBlank()"))
         assertTrue(settings.contains(".nestedScroll(homeHeaderPullState.nestedScrollConnection)"))
         assertTrue(settings.contains("canStartPull = { scrollState.value == 0 }"))
-        assertTrue(settings.contains("settingsSearchQuery.isBlank()"))
         assertTrue(host.contains("onHomeHeaderPullTriggered = onOpenNetworkOptimization"))
         assertTrue(host.contains("onOpen = onOpenNetworkOptimization"))
         assertTrue(navigation.contains("SteamNetworkOptimizationAutoScreen("))

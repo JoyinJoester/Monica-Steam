@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="haptic_feedback">Тактильная отдача</string>
+    <string name="haptic_feedback_description">Вибрация при жестах потягивания, долгом нажатии и других действиях</string>
+    <string name="haptic_strength">Сила вибрации</string>
+    <string name="haptic_strength_description">0 = Выкл. · 1 = Слабая · 2 = Сильная</string>
+    <string name="haptic_unavailable">Вибрация недоступна на этом устройстве или отклонена системой.</string>
+</resources>

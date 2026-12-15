@@ -1,5 +1,6 @@
 package takagi.ru.monica.steam.space.ui
 
+import takagi.ru.monica.ui.components.OutlinedTextField
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassScaffold as Scaffold
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassTopAppBar as TopAppBar

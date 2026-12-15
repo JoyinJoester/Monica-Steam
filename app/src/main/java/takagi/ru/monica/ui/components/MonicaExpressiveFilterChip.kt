@@ -40,8 +40,38 @@ fun MonicaExpressiveFilterChip(
     statusDotColor: Color? = null,
     animated: Boolean = true
 ) {
+    MonicaExpressiveFilterChip(
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+        interactionSource = interactionSource,
+        animated = animated,
+        label = { MonicaExpressiveFilterChipLabel(label, statusDotColor) },
+        leadingIcon = (selectedLeadingIcon ?: leadingIcon)?.let { icon ->
+            {
+                Icon(
+                    imageVector = if (selected) icon else (leadingIcon ?: icon),
+                    contentDescription = null
+                )
+            }
+        },
+    )
+}
+
+@Composable
+internal fun MonicaExpressiveFilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    interactionSource: MutableInteractionSource? = null,
+    animated: Boolean = true,
+) {
     val colorScheme = MaterialTheme.colorScheme
-    if (animated) {
+    if (animated && localExpressiveMotionEnabled()) {
         val resolvedInteractionSource = interactionSource ?: remember { MutableInteractionSource() }
         val isPressed by resolvedInteractionSource.collectIsPressedAsState()
         val targetCornerRadius = if (selected || isPressed) 12.dp else 20.dp
@@ -104,23 +134,13 @@ fun MonicaExpressiveFilterChip(
             selected = selected,
             onClick = onClick,
             shape = RoundedCornerShape(cornerRadius),
-            label = {
-                MonicaExpressiveFilterChipLabel(
-                    label = label,
-                    statusDotColor = statusDotColor
-                )
-            },
-            leadingIcon = (selectedLeadingIcon ?: leadingIcon)?.let { icon ->
-                {
-                    Icon(
-                        imageVector = if (selected) icon else (leadingIcon ?: icon),
-                        contentDescription = null
-                    )
-                }
-            },
+            label = label,
+            enabled = enabled,
+            leadingIcon = leadingIcon,
+            trailingIcon = trailingIcon,
             interactionSource = resolvedInteractionSource,
             border = FilterChipDefaults.filterChipBorder(
-                enabled = true,
+                enabled = enabled,
                 selected = selected,
                 borderColor = borderColor,
                 selectedBorderColor = borderColor,
@@ -160,22 +180,13 @@ fun MonicaExpressiveFilterChip(
             selected = selected,
             onClick = onClick,
             shape = RoundedCornerShape(cornerRadius),
-            label = {
-                MonicaExpressiveFilterChipLabel(
-                    label = label,
-                    statusDotColor = statusDotColor
-                )
-            },
-            leadingIcon = (selectedLeadingIcon ?: leadingIcon)?.let { icon ->
-                {
-                    Icon(
-                        imageVector = if (selected) icon else (leadingIcon ?: icon),
-                        contentDescription = null
-                    )
-                }
-            },
+            label = label,
+            enabled = enabled,
+            leadingIcon = leadingIcon,
+            trailingIcon = trailingIcon,
+            interactionSource = interactionSource,
             border = FilterChipDefaults.filterChipBorder(
-                enabled = true,
+                enabled = enabled,
                 selected = selected,
                 borderColor = borderColor,
                 selectedBorderColor = borderColor,

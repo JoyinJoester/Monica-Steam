@@ -1,5 +1,6 @@
 package takagi.ru.monica.ui.screens
 
+import takagi.ru.monica.ui.haptic.MonicaSwitch as Switch
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
 
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassDropdownMenu as DropdownMenu
@@ -423,6 +424,7 @@ fun WebDavBackupScreen(
                         if (steamMaFileOnly || encryptionEnabled) {
                             OutlinedTextField(
                                 value = encryptionPassword,
+                                saveTextState = false,
                                 onValueChange = { newPassword ->
                                     encryptionPassword = newPassword
                                     encryptionEnabled = true
@@ -515,6 +517,7 @@ fun WebDavBackupScreen(
                     // 服务器地址
                     OutlinedTextField(
                         value = serverUrl,
+                        saveTextState = false,
                         onValueChange = { 
                             serverUrl = it
                             isConfigured = false
@@ -534,6 +537,7 @@ fun WebDavBackupScreen(
                     // 用户名
                     OutlinedTextField(
                         value = username,
+                        saveTextState = false,
                         onValueChange = { 
                             username = it
                             isConfigured = false
@@ -549,6 +553,7 @@ fun WebDavBackupScreen(
                     // 密码
                     OutlinedTextField(
                         value = password,
+                        saveTextState = false,
                         onValueChange = { 
                             password = it
                             isConfigured = false
@@ -1786,6 +1791,7 @@ private fun BackupItem(
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = tempPassword,
+                        saveTextState = false,
                         onValueChange = { tempPassword = it },
                         label = { Text(stringResource(R.string.password)) },
                         singleLine = true,

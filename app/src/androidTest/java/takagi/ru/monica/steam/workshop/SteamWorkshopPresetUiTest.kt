@@ -168,11 +168,15 @@ class SteamWorkshopPresetUiTest {
         click(text(R.string.workshop_filters))
         awaitText(text(R.string.workshop_sort))
         screenshot("workshop-filters")
-        click(text(R.string.workshop_newest))
+        activateListItem(text(R.string.workshop_newest))
+        awaitCondition {
+            nodes(text(R.string.workshop_period)).isEmpty() && nodes(text(R.string.workshop_apply)).isNotEmpty()
+        }
         click(text(R.string.workshop_apply))
         awaitText(text(R.string.workshop_filters_active))
         click(text(R.string.workshop_filters_active))
         click(text(R.string.workshop_reset))
+        awaitText(text(R.string.workshop_period))
         click(text(R.string.workshop_apply))
         awaitText(text(R.string.workshop_filters))
         click(text(R.string.workshop_manage))
@@ -202,14 +206,16 @@ class SteamWorkshopPresetUiTest {
             actionBounds.centerY() > dockBounds.centerY() / 2)
         screenshot("import-preview")
         click(text(R.string.workshop_import_actions))
-        assertFalse(actionEnabled(text(R.string.workshop_select_all)))
+        awaitAction(text(R.string.workshop_select_all), enabled = false)
         screenshot("import-actions-menu")
         click(text(R.string.workshop_clear_selection))
         awaitText(text(R.string.workshop_selected_count, 0))
-        assertFalse(actionEnabled(text(R.string.workshop_subscribe_selected_count, 0)))
-        click("Workshop MOD 3")
+        awaitAction(text(R.string.workshop_subscribe_selected_count, 0), enabled = false)
+        // On short landscape displays the first viewport only contains the import summary.
+        scrollImportListTo("Workshop MOD 3")
+        activateListItem("Workshop MOD 3")
         awaitText(text(R.string.workshop_selected_count, 1))
-        awaitCondition { actionEnabled(text(R.string.workshop_subscribe_selected_count, 1)) }
+        awaitAction(text(R.string.workshop_subscribe_selected_count, 1))
         click(text(R.string.workshop_import_actions))
         click(text(R.string.workshop_with_dependencies))
         awaitText(text(R.string.workshop_dependencies_included))
@@ -217,7 +223,7 @@ class SteamWorkshopPresetUiTest {
         click(text(R.string.workshop_import_actions))
         click(text(R.string.workshop_select_all))
         awaitText(text(R.string.workshop_selected_count, 2))
-        awaitCondition { actionEnabled(text(R.string.workshop_subscribe_all_count, 2)) }
+        awaitAction(text(R.string.workshop_subscribe_all_count, 2))
 
         click(text(R.string.workshop_view_details))
         awaitText(text(R.string.workshop_detail_title))
@@ -304,29 +310,41 @@ class SteamWorkshopPresetUiTest {
 
     private fun text(id: Int, vararg args: Any) = context.getString(id, *args)
     private fun bounds(node: AccessibilityNodeInfo) = Rect().also(node::getBoundsInScreen)
-    private fun actionEnabled(label: String): Boolean {
-        var node = awaitText(label)
-        while (!node.isClickable) node = node.parent ?: throw AssertionError("No action for $label")
-        return node.isEnabled
-    }
     private fun closePopup() {
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         instrumentation.waitForIdleSync()
     }
-    private fun allNodes(): List<AccessibilityNodeInfo> {
-        val result = mutableListOf<AccessibilityNodeInfo>()
-        fun visit(node: AccessibilityNodeInfo) {
+    private fun visitNodes(visitor: (AccessibilityNodeInfo, AccessibilityNodeInfo?) -> Unit) {
+        // Keep the refreshed clickable ancestor. Reading node.parent can return a cached pre-selection state.
+        fun visit(node: AccessibilityNodeInfo, parentAction: AccessibilityNodeInfo?) {
             if (!node.refresh()) return
-            result += node
-            repeat(node.childCount) { node.getChild(it)?.let(::visit) }
+            val action = if (node.isClickable) node else parentAction
+            visitor(node, action)
+            repeat(node.childCount) { node.getChild(it)?.let { child -> visit(child, action) } }
         }
-        instrumentation.uiAutomation.rootInActiveWindow?.let(::visit)
-        return result
+        instrumentation.uiAutomation.rootInActiveWindow?.let { visit(it, null) }
     }
-    private fun nodes(text: String) = allNodes().filter { it.isVisibleToUser && (it.text?.toString() == text || it.contentDescription?.toString() == text) }
+    private fun allNodes() = buildList { visitNodes { node, _ -> add(node) } }
+    private fun AccessibilityNodeInfo.matches(label: String) =
+        isVisibleToUser && (text?.toString() == label || contentDescription?.toString() == label)
+    private fun nodes(text: String) = allNodes().filter { it.matches(text) }
     private fun awaitText(text: String): AccessibilityNodeInfo {
-        awaitCondition { nodes(text).isNotEmpty() }
-        return nodes(text).first()
+        var match: AccessibilityNodeInfo? = null
+        awaitCondition {
+            match = nodes(text).firstOrNull()
+            match != null
+        }
+        return requireNotNull(match)
+    }
+    private fun awaitAction(label: String, enabled: Boolean = true): AccessibilityNodeInfo {
+        var match: AccessibilityNodeInfo? = null
+        awaitCondition {
+            visitNodes { node, action ->
+                if (match == null && node.matches(label) && action?.isEnabled == enabled) match = action
+            }
+            match != null
+        }
+        return requireNotNull(match)
     }
     private fun awaitCondition(condition: () -> Boolean) {
         val deadline = SystemClock.elapsedRealtime() + 10_000
@@ -335,18 +353,23 @@ class SteamWorkshopPresetUiTest {
             "${it.className}: ${it.text} / ${it.contentDescription}, enabled=${it.isEnabled}, bounds=${bounds(it)}"
         })
     }
-    private fun click(text: String) {
-        awaitText(text)
-        var target: AccessibilityNodeInfo? = null
+    private fun scrollImportListTo(title: String) {
         awaitCondition {
-            target = nodes(text).firstNotNullOfOrNull { node ->
-                var parent: AccessibilityNodeInfo? = node
-                while (parent != null && !parent.isClickable) parent = parent.parent
-                parent?.takeIf { it.isEnabled }
+            if (nodes(title).isNotEmpty()) return@awaitCondition true
+            val list = allNodes().firstOrNull { it.isVisibleToUser && it.isScrollable }
+            if (list?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) == true) {
+                instrumentation.uiAutomation.waitForIdle(350, 3_000)
             }
-            target != null
+            false
         }
-        val bounds = Rect().also(requireNotNull(target)::getBoundsInScreen)
+    }
+    // Scrollable surfaces can move between accessibility snapshots and pointer injection.
+    private fun activateListItem(label: String) {
+        val item = awaitAction(label)
+        assertTrue("Could not activate $label", item.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+    }
+    private fun click(text: String) {
+        val bounds = bounds(awaitAction(text))
         val now = SystemClock.uptimeMillis()
         for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
             val event = MotionEvent.obtain(now, SystemClock.uptimeMillis(), action, bounds.exactCenterX(), bounds.exactCenterY(), 0)

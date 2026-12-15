@@ -79,7 +79,14 @@ internal fun WorkshopFilters(
     }
 
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -168,12 +175,21 @@ internal fun WorkshopFilters(
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = { draft = WorkshopQuery(search = query.search, subscribedOnly = query.subscribedOnly,
-                    sort = if (query.subscribedOnly) WorkshopSort.UPDATED else WorkshopSort.POPULAR) }) { Text(stringResource(R.string.workshop_reset)) }
-                Button(onClick = { apply(sanitizeWorkshopDraft(draft, appId)) }) { Text(stringResource(R.string.workshop_apply)) }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            TextButton(onClick = {
+                draft = WorkshopQuery(
+                    search = query.search,
+                    subscribedOnly = query.subscribedOnly,
+                    sort = if (query.subscribedOnly) WorkshopSort.UPDATED else WorkshopSort.POPULAR
+                )
+            }) { Text(stringResource(R.string.workshop_reset)) }
+            Button(onClick = { apply(sanitizeWorkshopDraft(draft, appId)) }) {
+                Text(stringResource(R.string.workshop_apply))
             }
-            Spacer(Modifier.height(24.dp))
         }
     }
 }

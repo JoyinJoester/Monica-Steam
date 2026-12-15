@@ -1,5 +1,6 @@
 package takagi.ru.monica.steam.foundation.ui
 
+import takagi.ru.monica.ui.components.MonicaScrollableLazyColumn
 import takagi.ru.monica.steam.navigation.liquidglass.ui.*
 
 import takagi.ru.monica.ui.components.MonicaModalBottomSheet
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -104,7 +104,7 @@ internal fun SteamAccountSwitcherSheet(
     MonicaModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().heightIn(max = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * .86f)) {
             SteamSheetHeader(stringResource(R.string.steam_switch_account), onDismiss)
-            LazyColumn(
+            MonicaScrollableLazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)

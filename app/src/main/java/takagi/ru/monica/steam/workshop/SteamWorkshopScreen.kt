@@ -1,5 +1,7 @@
 package takagi.ru.monica.steam.workshop
 
+import takagi.ru.monica.ui.password.TopActionsMenuItem
+import takagi.ru.monica.ui.password.TopActionsMenuDivider
 import takagi.ru.monica.steam.navigation.liquidglass.ui.LocalSteamPopupBackdrop
 import takagi.ru.monica.steam.navigation.liquidglass.ui.LocalSteamGlassBackdrop
 import takagi.ru.monica.steam.store.ui.SteamDraggableDetailToolbar
@@ -213,32 +215,32 @@ internal fun SteamWorkshopScreen(
                             IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.workshop_manage)) }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 when {
-                                    state.selected != null -> DropdownMenuItem(
+                                    state.selected != null -> TopActionsMenuItem(
                                         text = { Text(stringResource(R.string.workshop_open_steam)) },
                                         leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
                                         onClick = { menu = false; state.selected?.let { uri.openUri(it.url) } })
                                     else -> {
-                                        if (!state.selectionMode) DropdownMenuItem(
+                                        if (!state.selectionMode) TopActionsMenuItem(
                                             text = { Text(stringResource(R.string.workshop_select)) },
                                             leadingIcon = { Icon(Icons.Default.Checklist, null) },
                                             enabled = state.bulk?.running != true && state.items.isNotEmpty(),
                                             onClick = { menu = false; model.beginSelection() })
                                         if (state.query.subscribedOnly) {
-                                            DropdownMenuItem(text = { Text(stringResource(R.string.workshop_share_all)) },
+                                            TopActionsMenuItem(text = { Text(stringResource(R.string.workshop_share_all)) },
                                                 leadingIcon = { Icon(Icons.Default.Share, null) }, enabled = canReadSubscriptions,
                                                 onClick = { menu = false; model.exportSubscriptions() })
-                                            DropdownMenuItem(text = { Text(stringResource(R.string.workshop_preset_save_subscriptions)) },
+                                            TopActionsMenuItem(text = { Text(stringResource(R.string.workshop_preset_save_subscriptions)) },
                                                 leadingIcon = { Icon(Icons.Default.BookmarkAdd, null) }, enabled = canReadSubscriptions,
                                                 onClick = { menu = false; model.presets.fromSubscriptions() })
                                         }
-                                        DropdownMenuItem(text = { Text(stringResource(R.string.workshop_import_share)) },
+                                        TopActionsMenuItem(text = { Text(stringResource(R.string.workshop_import_share)) },
                                             leadingIcon = { Icon(Icons.Default.FileDownload, null) },
                                             enabled = state.bulk?.running != true,
                                             onClick = { menu = false; importDialog = true })
                                     }
                                 }
-                                HorizontalDivider()
-                                DropdownMenuItem(text = { Text(stringResource(R.string.workshop_refresh)) },
+                                TopActionsMenuDivider()
+                                TopActionsMenuItem(text = { Text(stringResource(R.string.workshop_refresh)) },
                                     leadingIcon = { Icon(Icons.Default.Refresh, null) }, enabled = canRefresh,
                                     onClick = { menu = false; refresh() })
                             }

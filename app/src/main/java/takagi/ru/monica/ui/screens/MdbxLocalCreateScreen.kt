@@ -1,5 +1,7 @@
 package takagi.ru.monica.ui.screens
 
+import takagi.ru.monica.ui.components.MonicaExpandableContent
+import takagi.ru.monica.ui.haptic.MonicaSwitch as Switch
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassTopAppBar as TopAppBar
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassScaffold as Scaffold
 import android.net.Uri
@@ -183,10 +185,7 @@ fun MdbxLocalCreateScreen(
                             },
                             colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent)
                         )
-                        AnimatedVisibility(
-                            visible = useCustomDirectory,
-                            enter = expandVertically() + fadeIn()
-                        ) {
+                        MonicaExpandableContent(useCustomDirectory) {
                             OutlinedButton(
                                 onClick = { directoryPickerLauncher.launch(null) },
                                 modifier = Modifier

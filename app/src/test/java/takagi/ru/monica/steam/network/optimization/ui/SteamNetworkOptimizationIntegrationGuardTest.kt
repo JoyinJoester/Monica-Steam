@@ -218,8 +218,8 @@ class SteamNetworkOptimizationIntegrationGuardTest {
         assertTrue(overview.readText().contains("LoadingIndicator("))
         assertTrue(overview.readText().contains("Switch("))
         assertTrue(rules.readText().contains("FilledTonalIconButton("))
-        assertTrue(advanced.readText().contains("AnimatedVisibility("))
-        assertTrue(advanced.readText().contains("LocalReduceAnimations"))
+        assertTrue(advanced.readText().contains("MonicaExpandableContent(expanded)"))
+        assertTrue(advanced.readText().contains("MonicaExpansionChevron("))
     }
 
     private fun projectFile(path: String): File {

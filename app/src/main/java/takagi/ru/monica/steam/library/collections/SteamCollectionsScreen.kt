@@ -1,5 +1,8 @@
 package takagi.ru.monica.steam.library.collections
 
+import takagi.ru.monica.ui.password.TopActionsMenuItem
+import takagi.ru.monica.ui.password.TopActionsMenuDivider
+import takagi.ru.monica.ui.components.OutlinedTextField
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassFloatingActionButton as FloatingActionButton
 
@@ -145,18 +148,18 @@ internal fun SteamCollectionsScreen(
                 IconButton({ menu = true }, Modifier.testTag("collection_selector")) { Icon(Icons.Default.MoreVert, stringResource(R.string.steam_collections_actions)) }
                 UnifiedCategoryFilterChipMenuDropdown(menu, { menu = false }) {
                     Column(Modifier.width(300.dp).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                        DropdownMenuItem({ Text(stringResource(R.string.steam_collections_all)) }, { choose(null) }, Modifier.testTag("collection_all"))
-                        DropdownMenuItem({ Text(stringResource(R.string.steam_collections_unfiled)) }, { choose("") }, Modifier.testTag("collection_unfiled"), enabled = state.snapshot?.canIdentifyUnfiled == true)
+                        TopActionsMenuItem({ Text(stringResource(R.string.steam_collections_all)) }, { choose(null) }, Modifier.testTag("collection_all"))
+                        TopActionsMenuItem({ Text(stringResource(R.string.steam_collections_unfiled)) }, { choose("") }, Modifier.testTag("collection_unfiled"), enabled = state.snapshot?.canIdentifyUnfiled == true)
                         state.snapshot?.collections.orEmpty().forEach { c ->
-                            DropdownMenuItem({ Text(c.name) }, { choose(c.id) }, Modifier.testTag("collection_switch_${c.id}"), enabled = c.editable)
+                            TopActionsMenuItem({ Text(c.name) }, { choose(c.id) }, Modifier.testTag("collection_switch_${c.id}"), enabled = c.editable)
                         }
-                        DropdownMenuItem({ Text(stringResource(R.string.steam_collections_manage)) }, { menu = false; root() })
-                        HorizontalDivider()
+                        TopActionsMenuItem({ Text(stringResource(R.string.steam_collections_manage)) }, { menu = false; root() })
+                        TopActionsMenuDivider()
                         listOf(false to R.string.steam_collections_sort_ascending, true to R.string.steam_collections_sort_descending).forEach { (desc, label) ->
-                            DropdownMenuItem({ Text(stringResource(label)) }, { descending = desc; menu = false }, trailingIcon = { if (descending == desc) Icon(Icons.Default.Check, null) })
+                            TopActionsMenuItem({ Text(stringResource(label)) }, { descending = desc; menu = false }, trailingIcon = { if (descending == desc) Icon(Icons.Default.Check, null) })
                         }
-                        DropdownMenuItem({ Text(stringResource(R.string.steam_collections_refresh)) }, { menu = false; onRefresh() }, Modifier.testTag("collections_refresh"), enabled = !state.loading && !state.saving)
-                        DropdownMenuItem({ Text(stringResource(R.string.steam_collections_about)) }, { menu = false; help = true })
+                        TopActionsMenuItem({ Text(stringResource(R.string.steam_collections_refresh)) }, { menu = false; onRefresh() }, Modifier.testTag("collections_refresh"), enabled = !state.loading && !state.saving)
+                        TopActionsMenuItem({ Text(stringResource(R.string.steam_collections_about)) }, { menu = false; help = true })
                     }
                 }
             }

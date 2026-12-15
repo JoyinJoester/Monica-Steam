@@ -1,5 +1,6 @@
 package takagi.ru.monica.steam.itad.ui
 
+import takagi.ru.monica.ui.components.OutlinedTextField
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassTopAppBar as TopAppBar
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassScaffold as Scaffold
 import android.content.Context
@@ -28,7 +29,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -169,6 +169,7 @@ fun ItadSettingsScreen(
                             }
                             OutlinedTextField(
                                 value = apiKey,
+                                saveTextState = false,
                                 onValueChange = {
                                     apiKey = it
                                     validationError = null

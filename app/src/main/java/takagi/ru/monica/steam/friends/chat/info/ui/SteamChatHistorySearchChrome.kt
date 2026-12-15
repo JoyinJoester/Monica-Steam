@@ -1,5 +1,6 @@
 package takagi.ru.monica.steam.friends.chat.info.ui
 
+import takagi.ru.monica.ui.password.TopActionsMenuItem
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassDropdownMenu as DropdownMenu
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +29,6 @@ import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -221,7 +221,7 @@ private fun FilterMenuChip(
 
 @Composable
 private fun MenuRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    DropdownMenuItem(
+    TopActionsMenuItem(
         text = { Text(label, style = MaterialTheme.typography.bodyLarge) },
         onClick = onClick,
         trailingIcon = if (selected) {

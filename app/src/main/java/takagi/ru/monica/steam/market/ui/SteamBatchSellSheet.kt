@@ -1,5 +1,8 @@
 package takagi.ru.monica.steam.market.ui
 
+import takagi.ru.monica.ui.components.MonicaExpandableContent
+import takagi.ru.monica.ui.components.MonicaExpansionChevron
+import takagi.ru.monica.ui.components.OutlinedTextField
 import takagi.ru.monica.ui.haptic.MonicaSwitch as Switch
 import takagi.ru.monica.steam.foundation.ui.SteamListFilterChip as FilterChip
 
@@ -27,12 +30,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -41,7 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -376,15 +375,15 @@ internal fun SteamBatchSellSheet(
                         else stringResource(R.string.steam_market_batch_expand_items, stacks.size)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Icon(
-                        imageVector = if (itemsExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    MonicaExpansionChevron(
+                        itemsExpanded,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
                 }
             }
 
-            AnimatedVisibility(visible = itemsExpanded) {
+            MonicaExpandableContent(itemsExpanded) {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()

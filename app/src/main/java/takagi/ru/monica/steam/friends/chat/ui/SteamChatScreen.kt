@@ -1,13 +1,10 @@
 package takagi.ru.monica.steam.friends.chat.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
+import takagi.ru.monica.steam.friends.voice.ui.rememberSteamVoiceActionLauncher
 import takagi.ru.monica.steam.friends.voice.ui.LocalSteamVoiceAudioLevels
 import takagi.ru.monica.steam.friends.voice.ui.LocalSteamVoiceFriends
 
-import android.Manifest
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
@@ -24,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import android.widget.Toast
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -99,22 +95,7 @@ fun SteamChatScreen(
     val richMediaState by richMediaViewModel.uiState.collectAsStateWithLifecycle()
     val voiceRuntime = remember(context) { SteamVoiceCallRuntime.get(context) }
     val voiceState by voiceRuntime.state.collectAsStateWithLifecycle()
-    var pendingVoiceAction by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val microphonePermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        val action = pendingVoiceAction
-        pendingVoiceAction = null
-        if (granted) action?.invoke()
-    }
-    fun runVoiceAction(action: () -> Unit) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-            PackageManager.PERMISSION_GRANTED
-        ) action() else {
-            pendingVoiceAction = action
-            microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        }
-    }
+    val runVoiceAction = rememberSteamVoiceActionLauncher()
     val sessionAccounts = remember(accountSourceState.accounts) {
         accountSourceState.accounts.filter { it.hasAuthenticatedSession }
     }
@@ -449,7 +430,7 @@ fun SteamChatScreen(
             richMediaViewModel = richMediaViewModel,
             messageActionViewModel = messageActionViewModel,
             voiceRuntime = voiceRuntime,
-            runVoiceAction = ::runVoiceAction,
+            runVoiceAction = runVoiceAction,
             // Opening any subpage drops a pending jump so the thread does not re-scroll to an old
             // hit when the user comes back to it later.
             onSubpageChange = { next ->
@@ -542,7 +523,7 @@ fun SteamChatScreen(
         accountSourceRepository = accountSourceRepository,
         groupChatViewModel = groupChatViewModel,
         voiceRuntime = voiceRuntime,
-        runVoiceAction = ::runVoiceAction,
+        runVoiceAction = runVoiceAction,
         onAddSteamAccount = onAddSteamAccount,
         onShowAccountsChange = { showAccounts = it },
         onShowCreateGroupChange = { showCreateGroup = it },

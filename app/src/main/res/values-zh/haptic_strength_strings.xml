@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="haptic_feedback">触觉反馈</string>
+    <string name="haptic_feedback_description">下拉手势、长按等交互时震动</string>
+    <string name="haptic_strength">震动强度</string>
+    <string name="haptic_strength_description">0 关闭 · 1 轻 · 2 强</string>
+    <string name="haptic_unavailable">此设备不支持震动，或系统未接受震动请求。</string>
+</resources>

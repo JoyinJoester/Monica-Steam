@@ -1,8 +1,9 @@
 package takagi.ru.monica.ui.screens
 
+import takagi.ru.monica.ui.components.MonicaExpandableContent
+import takagi.ru.monica.ui.components.MonicaExpansionChevron
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,8 +24,6 @@ import androidx.compose.material.icons.automirrored.filled.CallMerge
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
@@ -229,8 +228,8 @@ internal fun MdbxHealthDetailPage(
                         onClick = { showPassedChecks = !showPassedChecks },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        Icon(
-                            if (showPassedChecks) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        MonicaExpansionChevron(
+                            showPassedChecks,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
@@ -718,7 +717,7 @@ private fun MdbxHealthGuidanceCard(
                 }
             }
 
-            AnimatedVisibility(visible = detailsExpanded) {
+            MonicaExpandableContent(detailsExpanded) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     HorizontalDivider()
                     Text(
@@ -759,8 +758,8 @@ private fun MdbxHealthGuidanceCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Icon(
-                        if (detailsExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    MonicaExpansionChevron(
+                        detailsExpanded,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )

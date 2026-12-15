@@ -1,5 +1,7 @@
 package takagi.ru.monica.ui.screens
 
+import takagi.ru.monica.ui.components.MonicaExpandableContent
+import takagi.ru.monica.ui.haptic.MonicaSwitch as Switch
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassModalBottomSheet as ModalBottomSheet
 
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassAlertDialog as AlertDialog
@@ -164,6 +166,7 @@ fun KeepassWebDavBrowserBottomSheet(
 
             OutlinedTextField(
                 value = serverUrl,
+                saveTextState = false,
                 onValueChange = { serverUrl = it },
                 label = { Text(stringResource(R.string.webdav_server_url)) },
                 placeholder = { Text("https://example.com/webdav") },
@@ -175,6 +178,7 @@ fun KeepassWebDavBrowserBottomSheet(
 
             OutlinedTextField(
                 value = username,
+                saveTextState = false,
                 onValueChange = { username = it },
                 label = { Text(stringResource(R.string.webdav_username_optional)) },
                 singleLine = true,
@@ -184,6 +188,7 @@ fun KeepassWebDavBrowserBottomSheet(
 
             OutlinedTextField(
                 value = webDavPassword,
+                saveTextState = false,
                 onValueChange = { webDavPassword = it },
                 label = { Text(stringResource(R.string.webdav_password_optional)) },
                 singleLine = true,
@@ -529,6 +534,7 @@ private fun CreateWebDavFolderDialog(
                 Text(stringResource(R.string.keepass_webdav_create_folder_message))
                 OutlinedTextField(
                     value = folderName,
+                    saveTextState = false,
                     onValueChange = { folderName = it },
                     label = { Text(stringResource(R.string.folder_name_label)) },
                     singleLine = true,
@@ -578,6 +584,7 @@ private fun AttachExistingWebDavDatabaseDialog(
                 Text(entry.path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(
                     value = displayName,
+                    saveTextState = false,
                     onValueChange = { displayName = it },
                     label = { Text(stringResource(R.string.database_name)) },
                     singleLine = true,
@@ -585,6 +592,7 @@ private fun AttachExistingWebDavDatabaseDialog(
                 )
                 OutlinedTextField(
                     value = databasePassword,
+                    saveTextState = false,
                     onValueChange = { databasePassword = it },
                     label = { Text(stringResource(R.string.keepass_webdav_database_password)) },
                     placeholder = { Text(stringResource(R.string.keepass_webdav_database_password_hint)) },
@@ -603,6 +611,7 @@ private fun AttachExistingWebDavDatabaseDialog(
                 )
                 OutlinedTextField(
                     value = keyFileName,
+                    saveTextState = false,
                     onValueChange = {},
                     readOnly = true,
                     label = { Text(stringResource(R.string.local_keepass_key_file_optional)) },
@@ -618,6 +627,7 @@ private fun AttachExistingWebDavDatabaseDialog(
                 )
                 OutlinedTextField(
                     value = description,
+                    saveTextState = false,
                     onValueChange = { description = it },
                     label = { Text(stringResource(R.string.description_optional)) },
                     placeholder = { Text(stringResource(R.string.description_placeholder)) },
@@ -747,6 +757,7 @@ private fun CreateWebDavDatabaseDialog(
                 )
                 OutlinedTextField(
                     value = name,
+                    saveTextState = false,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.keepass_webdav_create_name_label)) },
                     placeholder = { Text(stringResource(R.string.keepass_webdav_create_name_placeholder)) },
@@ -755,6 +766,7 @@ private fun CreateWebDavDatabaseDialog(
                 )
                 OutlinedTextField(
                     value = password,
+                    saveTextState = false,
                     onValueChange = { password = it },
                     label = { Text(stringResource(R.string.database_password)) },
                     singleLine = true,
@@ -772,6 +784,7 @@ private fun CreateWebDavDatabaseDialog(
                 )
                 OutlinedTextField(
                     value = confirmPassword,
+                    saveTextState = false,
                     onValueChange = { confirmPassword = it },
                     label = { Text(stringResource(R.string.confirm_password)) },
                     singleLine = true,
@@ -804,9 +817,10 @@ private fun CreateWebDavDatabaseDialog(
                         Switch(checked = useKeyFile, onCheckedChange = { useKeyFile = it })
                     }
                 }
-                AnimatedVisibility(visible = useKeyFile) {
+                MonicaExpandableContent(useKeyFile) {
                     OutlinedTextField(
                         value = keyFileName,
+                        saveTextState = false,
                         onValueChange = {},
                         readOnly = true,
                         label = { Text(stringResource(R.string.local_keepass_key_file)) },
@@ -850,7 +864,7 @@ private fun CreateWebDavDatabaseDialog(
                         )
                     }
                 }
-                AnimatedVisibility(visible = showAdvancedCryptoOptions) {
+                MonicaExpandableContent(showAdvancedCryptoOptions) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         KeepassWebDavOptionDropdown(
                             label = stringResource(R.string.local_keepass_kdbx_version),
@@ -894,16 +908,18 @@ private fun CreateWebDavDatabaseDialog(
                         )
                         OutlinedTextField(
                             value = transformRounds,
+                            saveTextState = false,
                             onValueChange = { transformRounds = it.filter(Char::isDigit) },
                             label = { Text(stringResource(R.string.local_keepass_transform_rounds)) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                         )
-                        AnimatedVisibility(visible = kdfAlgorithm != KeePassKdfAlgorithm.AES_KDF) {
+                        MonicaExpandableContent(kdfAlgorithm != KeePassKdfAlgorithm.AES_KDF) {
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 OutlinedTextField(
                                     value = memoryMb,
+                                    saveTextState = false,
                                     onValueChange = { memoryMb = it.filter(Char::isDigit) },
                                     label = { Text(stringResource(R.string.local_keepass_kdf_memory_mb)) },
                                     singleLine = true,
@@ -912,6 +928,7 @@ private fun CreateWebDavDatabaseDialog(
                                 )
                                 OutlinedTextField(
                                     value = parallelism,
+                                    saveTextState = false,
                                     onValueChange = { parallelism = it.filter(Char::isDigit) },
                                     label = { Text(stringResource(R.string.local_keepass_kdf_parallelism)) },
                                     singleLine = true,
@@ -924,6 +941,7 @@ private fun CreateWebDavDatabaseDialog(
                 }
                 OutlinedTextField(
                     value = description,
+                    saveTextState = false,
                     onValueChange = { description = it },
                     label = { Text(stringResource(R.string.description_optional)) },
                     placeholder = { Text(stringResource(R.string.description_placeholder)) },
@@ -971,6 +989,7 @@ private fun <T> KeepassWebDavOptionDropdown(
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
         OutlinedTextField(
             value = selectedText,
+            saveTextState = false,
             onValueChange = {},
             readOnly = true,
             label = { Text(label) },

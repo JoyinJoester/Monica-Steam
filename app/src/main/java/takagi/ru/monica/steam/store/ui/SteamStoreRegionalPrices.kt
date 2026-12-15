@@ -1,12 +1,9 @@
 package takagi.ru.monica.steam.store.ui
 
+import takagi.ru.monica.ui.components.MonicaExpandableContent
+import takagi.ru.monica.ui.components.MonicaExpansionChevron
 import takagi.ru.monica.steam.navigation.liquidglass.ui.SteamGlassModalBottomSheet as ModalBottomSheet
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,7 +31,6 @@ import takagi.ru.monica.steam.steamdb.data.SteamDbRepository
 import takagi.ru.monica.steam.steamdb.domain.SteamDbQuery
 import takagi.ru.monica.steam.steamdb.ui.SteamDbPriceSection
 import takagi.ru.monica.steam.store.domain.*
-import takagi.ru.monica.ui.LocalReduceAnimations
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -114,7 +110,6 @@ private fun SteamStoreRegionalPriceHeader() {
 @Composable
 private fun SteamStoreRegionalPriceRow(appId: Int, price: SteamRegionalPrice, current: Boolean, expanded: Boolean,
     onToggle: () -> Unit, repository: SteamDbRepository) {
-    val reduceAnimations = LocalReduceAnimations.current
     val discount = if (price.isAvailable && price.originalPriceMinor > price.finalPriceMinor && price.originalPriceMinor > 0)
         ((1.0 - price.finalPriceMinor.toDouble() / price.originalPriceMinor) * 100).roundToInt().coerceIn(0, 100) else 0
     val unavailable = stringResource(R.string.store_detail_region_unavailable)
@@ -163,11 +158,10 @@ private fun SteamStoreRegionalPriceRow(appId: Int, price: SteamRegionalPrice, cu
                     if (price.isAvailable && price.originalPriceMinor > 0 && currency != "CNY") Text(storeLocalPriceLabel(currency, price.originalPriceMinor), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Icon(if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore, null, Modifier.size(16.dp),
+                MonicaExpansionChevron(expanded, null, Modifier.size(16.dp),
                     tint = if (price.isAvailable) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outlineVariant)
             }
-            AnimatedVisibility(expanded, enter = if (reduceAnimations) EnterTransition.None else expandVertically(),
-                exit = if (reduceAnimations) ExitTransition.None else shrinkVertically()) {
+            MonicaExpandableContent(expanded) {
                 SteamDbPriceSection(SteamDbQuery(appId, price.countryCode, price.currency, price.isAvailable && price.finalPriceMinor == 0L),
                     Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 10.dp).testTag("regional_history_${price.countryCode}"), repository, compact = true)
             }

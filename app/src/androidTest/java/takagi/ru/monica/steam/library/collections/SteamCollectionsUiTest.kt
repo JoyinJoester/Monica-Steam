@@ -96,6 +96,7 @@ class SteamCollectionsUiTest {
                 }
             }
         }
+        compose.waitUntil(5_000) { compose.activity.hasWindowFocus() }
         compose.waitForIdle()
     }
     private fun change(change: SteamCollectionChange) {

@@ -1,8 +1,8 @@
 package takagi.ru.monica.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
+import takagi.ru.monica.ui.components.MonicaExpandableContent
+import takagi.ru.monica.ui.components.MonicaExpansionChevron
+import takagi.ru.monica.ui.components.OutlinedTextField
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,8 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Shield
@@ -22,7 +20,6 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -54,6 +51,7 @@ internal fun MdbxVaultNameField(
 ) {
     OutlinedTextField(
         value = vaultName,
+        saveTextState = false,
         onValueChange = onVaultNameChange,
         label = { Text(stringResource(R.string.mdbx_vault_name)) },
         singleLine = true,
@@ -81,6 +79,7 @@ internal fun MdbxPasswordFieldSection(
 
     OutlinedTextField(
         value = masterPassword,
+        saveTextState = false,
         onValueChange = onMasterPasswordChange,
         label = { Text(stringResource(R.string.mdbx_master_password)) },
         visualTransformation = if (showMasterPassword) VisualTransformation.None
@@ -102,6 +101,7 @@ internal fun MdbxPasswordFieldSection(
 
     OutlinedTextField(
         value = confirmPassword,
+        saveTextState = false,
         onValueChange = onConfirmPasswordChange,
         label = { Text(stringResource(R.string.mdbx_confirm_password)) },
         visualTransformation = if (showConfirmPassword) VisualTransformation.None
@@ -170,15 +170,15 @@ internal fun MdbxUnlockMethodSection(
                     Icon(selected.second, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 },
                 trailingContent = {
-                    Icon(
-                        if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    MonicaExpansionChevron(
+                        expanded,
                         contentDescription = if (expanded) "收起解锁方式" else "展开解锁方式"
                     )
                 },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }
             )
-            AnimatedVisibility(visible = expanded) {
+            MonicaExpandableContent(expanded) {
                 Column {
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     methods.forEach { (method, icon, description) ->
@@ -365,6 +365,7 @@ internal fun MdbxWebDavConnectionSection(
 ) {
     OutlinedTextField(
         value = serverUrl,
+        saveTextState = false,
         onValueChange = onServerUrlChange,
         label = { Text(stringResource(R.string.mdbx_webdav_url)) },
         leadingIcon = { Icon(Icons.Default.Cloud, null) },
@@ -375,6 +376,7 @@ internal fun MdbxWebDavConnectionSection(
 
     OutlinedTextField(
         value = username,
+        saveTextState = false,
         onValueChange = onUsernameChange,
         label = { Text(stringResource(R.string.mdbx_webdav_username)) },
         singleLine = true,
@@ -383,6 +385,7 @@ internal fun MdbxWebDavConnectionSection(
 
     OutlinedTextField(
         value = password,
+        saveTextState = false,
         onValueChange = onPasswordChange,
         label = { Text(stringResource(R.string.mdbx_webdav_password)) },
         visualTransformation = if (showPassword) VisualTransformation.None
