@@ -212,7 +212,7 @@ class SteamWorkshopPresetUiTest {
         awaitText(text(R.string.workshop_selected_count, 0))
         awaitAction(text(R.string.workshop_subscribe_selected_count, 0), enabled = false)
         // On short landscape displays the first viewport only contains the import summary.
-        scrollImportListTo("Workshop MOD 3")
+        scrollListTo("Workshop MOD 3")
         activateListItem("Workshop MOD 3")
         awaitText(text(R.string.workshop_selected_count, 1))
         awaitAction(text(R.string.workshop_subscribe_selected_count, 1))
@@ -227,6 +227,8 @@ class SteamWorkshopPresetUiTest {
 
         click(text(R.string.workshop_view_details))
         awaitText(text(R.string.workshop_detail_title))
+        val titleBounds = bounds(awaitText(requireNotNull(model.state.value.selected).title))
+        assertTrue("The workshop title should be visible above the Dock without scrolling", titleBounds.bottom < dockBounds.top)
         screenshot("workshop-detail")
         assertTrue(nodes(text(R.string.workshop_open_steam)).isEmpty())
         click(text(R.string.workshop_manage))
@@ -235,6 +237,11 @@ class SteamWorkshopPresetUiTest {
         assertTrue(nodes(text(R.string.workshop_select)).isEmpty())
         screenshot("detail-menu")
         closePopup()
+        val subscribed = model.state.value.selected?.subscribed == true
+        val subscription = text(if (subscribed) R.string.workshop_unsubscribe else R.string.workshop_subscribe)
+        scrollListTo(subscription, dockBounds.top)
+        assertTrue("Subscription action must clear the Dock", bounds(awaitAction(subscription)).bottom < dockBounds.top)
+        screenshot("workshop-subscription-action")
         click(text(R.string.workshop_back))
         awaitText(text(R.string.workshop_selected_count, 2))
         awaitText(text(R.string.workshop_dependencies_included))
@@ -353,9 +360,9 @@ class SteamWorkshopPresetUiTest {
             "${it.className}: ${it.text} / ${it.contentDescription}, enabled=${it.isEnabled}, bounds=${bounds(it)}"
         })
     }
-    private fun scrollImportListTo(title: String) {
+    private fun scrollListTo(label: String, bottomLimit: Int = Int.MAX_VALUE) {
         awaitCondition {
-            if (nodes(title).isNotEmpty()) return@awaitCondition true
+            if (nodes(label).any { bounds(it).bottom < bottomLimit }) return@awaitCondition true
             val list = allNodes().firstOrNull { it.isVisibleToUser && it.isScrollable }
             if (list?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) == true) {
                 instrumentation.uiAutomation.waitForIdle(350, 3_000)

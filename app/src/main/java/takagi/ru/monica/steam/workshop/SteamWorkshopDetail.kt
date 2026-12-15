@@ -40,7 +40,6 @@ internal fun SteamWorkshopDetail(
     val busy = item.id in state.pending || state.loadingDetail || state.bulk?.running == true
     LazyColumn(modifier, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = clearance + 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { WorkshopImage(item.preview, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.large)) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(item.title, style = MaterialTheme.typography.headlineSmall)
@@ -50,6 +49,9 @@ internal fun SteamWorkshopDetail(
                     Formatter.formatShortFileSize(context, item.size)), style = MaterialTheme.typography.bodySmall)
                 if (item.tags.isNotEmpty()) Text(item.tags.joinToString(" · "), style = MaterialTheme.typography.labelLarge)
             }
+        }
+        if (item.preview.isNotBlank()) item {
+            WorkshopImage(item.preview, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(MaterialTheme.shapes.large))
         }
         if (onDownload != null && item.fileType == 0 && !item.banned) item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
